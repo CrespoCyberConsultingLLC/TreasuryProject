@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Label fixtures are committed to git directly (no LFS).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+
+# Generated files — collapse in diffs / exclude from language stats.
+pnpm-lock.yaml linguist-generated=true -diff
