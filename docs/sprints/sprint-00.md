@@ -19,21 +19,21 @@ each `[HUMAN]` gate.
 
 ## Bootstrap log (one conventional commit per step)
 
-| Step | Commit                                           | Status                             |
-| ---- | ------------------------------------------------ | ---------------------------------- |
-| 1    | chore: scaffold vite react-ts app                | done                               |
-| 2    | chore: configure lint, format, test              | done                               |
-| 3    | chore: add tailwind with uswds-derived tokens    | done                               |
-| 4    | chore: enforce conventional commits              | done                               |
-| 5    | docs: add governance and spec docs               | done                               |
-| 6    | feat: add api scaffolding and vercel config      | pending                            |
-| 7    | feat: add comparator skeleton with failing tests | pending                            |
-| 8    | chore: add test fixtures                         | `[HUMAN]` — Miguel supplies labels |
-| 9    | ci: add github actions                           | pending                            |
-| 10   | docs: add security policy and well-known         | pending                            |
-| 11   | docs: add readme skeleton and pr template        | pending                            |
-| 12   | chore: connect vercel                            | `[HUMAN]` — link repo + env var    |
-| 13   | enable branch protection on main + tag v0.1.0    | `[HUMAN]`                          |
+| Step | Commit                                            | Status                           |
+| ---- | ------------------------------------------------- | -------------------------------- |
+| 1    | chore: scaffold vite react-ts app                 | done                             |
+| 2    | chore: configure lint, format, test               | done                             |
+| 3    | chore: add tailwind with uswds-derived tokens     | done                             |
+| 4    | chore: enforce conventional commits               | done                             |
+| 5    | docs: add governance and spec docs                | done                             |
+| 6    | feat: add api scaffolding and vercel config       | done                             |
+| 7    | feat: add comparator skeleton with failing tests  | done                             |
+| 8    | chore: add fixtures scaffolding and gitattributes | partial — `[HUMAN]` drops labels |
+| 9    | ci: add github actions                            | done                             |
+| 10   | docs: add security policy and well-known          | done                             |
+| 11   | docs: add readme skeleton and pr template         | done                             |
+| 12   | chore: connect vercel                             | `[HUMAN]` — link repo + env var  |
+| 13   | enable branch protection on main + tag v0.1.0     | `[HUMAN]`                        |
 
 ## Acceptance (definition of done)
 
@@ -42,6 +42,25 @@ each `[HUMAN]` gate.
 - All governance files (§6) present verbatim.
 - Branch protection on; tag `v0.1.0`.
 
-## Notes
+## Status — bootstrap automation complete
 
-This log is updated as the remaining bootstrap steps land.
+All Phase 0 steps Claude Code can execute directly are done. Local verification is green:
+`pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm build` all pass (9 tests pass,
+41 `.todo` placeholders for S1). Remaining work is the human gates below.
+
+### Open `[HUMAN]` gates (Miguel)
+
+1. **Step 8 — fixtures:** drop 10–20 TTB COLA label images into `tests/fixtures/labels/` (+ golden
+   JSON in `tests/fixtures/golden/`), including one intentionally non-compliant label. See the
+   READMEs in those folders.
+2. **Step 12 — Vercel:** link the repo in Vercel, set `ANTHROPIC_API_KEY` (Production + Preview),
+   confirm a preview deploy, and run securityheaders.com against the preview now.
+3. **Step 13 — branch protection + tag:** enable branch protection on `main` (require PR + status
+   checks verify/secrets/semgrep, block force-push) and tag `v0.1.0`. Per constitution §8, no agent
+   performs this.
+
+### Environment caveat (Sprints 1–5)
+
+`codex` + `omc` are not installed in this container, so the §4 dispatch loop cannot run here. At the
+S0→S1 gate, Miguel decides whether to continue where the orchestration toolchain exists or have
+Claude Code implement each work-order directly.
