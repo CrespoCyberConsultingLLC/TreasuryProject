@@ -1,73 +1,69 @@
-# React + TypeScript + Vite
+# LabelCheck
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> Verify alcohol beverage label images against COLA application data. The LLM **extracts**;
+> deterministic code **decides**. <!-- TODO(S5): tighten one-line problem statement. -->
 
-Currently, two official plugins are available:
+<!-- README is filled in during Sprint 5 (PROJECT-SPEC §8). Sections are stubbed with TODOs. -->
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 1. Problem statement
 
-## React Compiler
+TODO(S5): one-paragraph problem statement (TTB COLA label verification).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 2. Demo
 
-## Expanding the ESLint configuration
+- **Live URL:** TODO(S5) — Vercel production deployment.
+- **Screenshot:** TODO(S5).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 3. Quickstart
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install
+cp .env.example .env.local   # add a real ANTHROPIC_API_KEY locally (never commit it)
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+- Node: see `.nvmrc` (20+). Package manager: pnpm.
+- `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 4. Architecture
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+TODO(S5): embed the mermaid diagram from PROJECT-SPEC §2 + prose. See `docs/spec.md`,
+`docs/plan.md`.
+
+## 5. Design decisions & trade-offs
+
+See `docs/adr/`. Central decision: **LLM extracts, code decides** (ADR-0004). TODO(S5): expand.
+
+## 6. The AI layer, honestly
+
+TODO(S5): where it fails (glare, bold detection), confidence routing to human review, the
+intentionally non-compliant fixture demo.
+
+## 7. Regulatory grounding
+
+TODO(S5): 27 CFR 4 / 5 / 7 / 16 citations; canonical Government Warning (see
+`src/lib/comparator/constants.ts`).
+
+## 8. Security
+
+TODO(S5): STRIDE-lite table; securityheaders.com grade; rate limiting; image validation;
+prompt-injection handling. See `SECURITY.md`.
+
+## 9. Testing
+
+TODO(S5): comparator suite overview; `pnpm test`. The deterministic core is pure and
+unit-tested (constitution §3).
+
+## 10. Latency report
+
+TODO(S5): measured p50/p95 table, per-stage, from a real batch run. Budget: p50 < 5,000 ms
+(constitution §10).
+
+## 11. What I'd do with more time
+
+TODO(S5): production batch path (server queue + blob storage + Anthropic Batch API), etc.
+
+## 12. AI-assisted development disclosure
+
+TODO(S5): Codex implemented, Claude reviewed, OMC orchestrated; spec / constitution / ADRs
+authored and every line reviewed by Miguel — framed as the quality-control system.
