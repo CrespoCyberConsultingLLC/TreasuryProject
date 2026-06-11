@@ -1,0 +1,5 @@
+# https://www.rfc-editor.org/rfc/rfc9116
+Contact: mailto:crespocyberconsulting@gmail.com
+Expires: 2027-06-10T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://labelcheck.vercel.app/.well-known/security.txt
