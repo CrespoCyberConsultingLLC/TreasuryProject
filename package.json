@@ -18,7 +18,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p api/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -27,8 +27,10 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "0.104.1",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+    "react-dom": "^19.2.6",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@commitlint/cli": "21.0.2",
@@ -40,6 +42,7 @@
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@vercel/node": "5.8.15",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "4.1.8",
     "autoprefixer": "10.4.20",
