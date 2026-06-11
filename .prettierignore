@@ -4,3 +4,6 @@ pnpm-lock.yaml
 .vercel
 *.tsbuildinfo
 tests/fixtures/golden
+
+# Verbatim governance — must not be reformatted (constitution §8).
+docs/constitution.md
