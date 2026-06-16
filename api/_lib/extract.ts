@@ -144,11 +144,7 @@ async function callExtract(
             type: 'image',
             source: {
               type: 'base64',
-              media_type: input.mediaType as
-                | 'image/jpeg'
-                | 'image/png'
-                | 'image/gif'
-                | 'image/webp',
+              media_type: input.mediaType as 'image/jpeg' | 'image/png' | 'image/webp',
               data: input.imageBase64,
             },
           },

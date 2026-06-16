@@ -159,9 +159,11 @@ describe('compareLabel', () => {
     expect(result.overall).toBe('MATCH')
   })
 
-  it('returns zeroed timings', () => {
+  it('returns only verdicts and overall (no timings — caller measures those)', () => {
     const result = compareLabel(makeApp(), makeExtracted())
-    expect(result.timings).toEqual({ extractMs: 0, compareMs: 0, totalMs: 0 })
+    expect(result).toHaveProperty('verdicts')
+    expect(result).toHaveProperty('overall')
+    expect(result).not.toHaveProperty('timings')
   })
 
   it('returns one FieldVerdict per extracted field', () => {

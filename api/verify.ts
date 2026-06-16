@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VerifyResult } from '../src/types/label'
 import { resolveConfig, DEFAULT_MODEL } from './_lib/anthropic'
 import { extractLabel } from './_lib/extract'
 import { isJsonContentType, sniffImageType, withinByteCap } from './_lib/guards'
@@ -44,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return
     }
 
-    const { application, image, media_type } = parseResult.data
+    const { application, image } = parseResult.data
 
     // Step 3: Decode base64 image
     const bytes = new Uint8Array(Buffer.from(image, 'base64'))
@@ -74,7 +75,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     let config
     try {
       config = resolveConfig(process.env)
-    } catch {
+    } catch (err) {
+      console.error('resolveConfig failed:', err)
       res.status(500).json({
         error: 'internal_error',
         message: 'An unexpected error occurred.',
@@ -87,7 +89,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const extractStart = performance.now()
     try {
       extractResult = await extractLabel({ imageBase64: image, mediaType: sniffedType }, config)
-    } catch {
+    } catch (err) {
+      console.error('extractLabel failed:', err)
       res.status(422).json({
         error: 'extraction_failed',
         message: 'Could not extract label data. Try a clearer image.',
@@ -106,15 +109,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const compareMs = performance.now() - compareStart
     const totalMs = performance.now() - totalStart
 
-    res.status(200).json({
+    const response: VerifyResult = {
       verdicts: verifyResult.verdicts,
       overall: verifyResult.overall,
       timings: { extractMs, compareMs, totalMs },
       usedRetryModel: extractResult.usedRetryModel,
-    })
-
-    // Suppress unused variable warning for declared media_type (used for schema validation only)
-    void media_type
+    }
+    res.status(200).json(response)
     return
   }
 
