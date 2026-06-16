@@ -7,6 +7,28 @@ import ResultTable from './components/result-table'
 
 type Step = 'form' | 'upload' | 'results' | 'error'
 
+function AppDataSummary({ data }: { data: ApplicationData }) {
+  return (
+    <div className="mb-4 p-3 bg-gray-50 rounded border text-base">
+      <p>
+        <span className="font-medium">Brand:</span> {data.brand_name}
+      </p>
+      <p>
+        <span className="font-medium">Class/Type:</span> {data.class_type}
+      </p>
+      <p>
+        <span className="font-medium">ABV:</span> {data.abv}%
+      </p>
+      <p>
+        <span className="font-medium">Net Contents:</span> {data.net_contents}
+      </p>
+      <p>
+        <span className="font-medium">Commodity:</span> {data.commodity}
+      </p>
+    </div>
+  )
+}
+
 export default function App() {
   const [step, setStep] = useState<Step>('form')
   const [appData, setAppData] = useState<ApplicationData | null>(null)
@@ -20,7 +42,6 @@ export default function App() {
   async function handleFileSelected(file: File) {
     if (!appData) return
     await verify(appData, file)
-    // After verify completes, check result/error via state
   }
 
   function handleVerifyAnother() {
@@ -40,7 +61,6 @@ export default function App() {
   }
 
   // Derive current display step from state
-  // error and result live in the hook; we track navigation step separately
   const displayStep: Step = (() => {
     if (step === 'upload' && !loading && error !== null) return 'error'
     if (step === 'upload' && !loading && result !== null) return 'results'
@@ -53,34 +73,16 @@ export default function App() {
 
       {displayStep === 'form' && (
         <>
-          <p className="text-sm text-gray-500 mb-4">Step 1 of 3: Enter application data</p>
+          <p className="text-base text-gray-600 mb-4">Step 1 of 3: Enter application data</p>
           <ApplicationForm onSubmit={handleFormSubmit} />
         </>
       )}
 
       {displayStep === 'upload' && (
         <>
-          <p className="text-sm text-gray-500 mb-4">Step 2 of 3: Upload label image</p>
+          <p className="text-base text-gray-600 mb-4">Step 2 of 3: Upload label image</p>
 
-          {appData && (
-            <div className="mb-4 p-3 bg-gray-50 rounded border text-sm">
-              <p>
-                <span className="font-medium">Brand:</span> {appData.brand_name}
-              </p>
-              <p>
-                <span className="font-medium">Class/Type:</span> {appData.class_type}
-              </p>
-              <p>
-                <span className="font-medium">ABV:</span> {appData.abv}%
-              </p>
-              <p>
-                <span className="font-medium">Net Contents:</span> {appData.net_contents}
-              </p>
-              <p>
-                <span className="font-medium">Commodity:</span> {appData.commodity}
-              </p>
-            </div>
-          )}
+          {appData && <AppDataSummary data={appData} />}
 
           <UploadDropzone onFileSelected={handleFileSelected} disabled={loading} />
 
@@ -94,7 +96,7 @@ export default function App() {
             type="button"
             onClick={handleBack}
             disabled={loading}
-            className="mt-4 text-sm text-gray-600 underline disabled:opacity-50"
+            className="mt-4 min-h-touch inline-flex items-center text-base text-gray-600 underline disabled:opacity-50"
           >
             Back
           </button>
@@ -103,27 +105,9 @@ export default function App() {
 
       {displayStep === 'error' && (
         <>
-          <p className="text-sm text-gray-500 mb-4">Step 2 of 3: Upload label image</p>
+          <p className="text-base text-gray-600 mb-4">Step 2 of 3: Upload label image</p>
 
-          {appData && (
-            <div className="mb-4 p-3 bg-gray-50 rounded border text-sm">
-              <p>
-                <span className="font-medium">Brand:</span> {appData.brand_name}
-              </p>
-              <p>
-                <span className="font-medium">Class/Type:</span> {appData.class_type}
-              </p>
-              <p>
-                <span className="font-medium">ABV:</span> {appData.abv}%
-              </p>
-              <p>
-                <span className="font-medium">Net Contents:</span> {appData.net_contents}
-              </p>
-              <p>
-                <span className="font-medium">Commodity:</span> {appData.commodity}
-              </p>
-            </div>
-          )}
+          {appData && <AppDataSummary data={appData} />}
 
           <UploadDropzone onFileSelected={handleFileSelected} disabled={loading} />
 
@@ -144,7 +128,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleBack}
-            className="mt-4 ml-3 text-sm text-gray-600 underline"
+            className="mt-4 ml-3 min-h-touch inline-flex items-center text-base text-gray-600 underline"
           >
             Back
           </button>
@@ -153,7 +137,7 @@ export default function App() {
 
       {displayStep === 'results' && result && (
         <>
-          <p className="text-sm text-gray-500 mb-4">Step 3 of 3: Results</p>
+          <p className="text-base text-gray-600 mb-4">Step 3 of 3: Results</p>
           <ResultTable result={result} />
           <button
             type="button"

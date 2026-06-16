@@ -111,7 +111,7 @@ describe('App', () => {
 
     // Simulate file selection via the hidden input
     const input = screen.getByRole('button', {
-      name: /drag & drop/i,
+      name: /upload label image/i,
     })
     expect(input).toBeInTheDocument()
 

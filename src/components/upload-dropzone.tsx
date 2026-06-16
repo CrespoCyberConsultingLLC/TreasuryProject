@@ -80,6 +80,7 @@ export default function UploadDropzone({ onFileSelected, disabled }: UploadDropz
         role="button"
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled}
+        aria-label="Upload label image"
         className={areaClasses}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

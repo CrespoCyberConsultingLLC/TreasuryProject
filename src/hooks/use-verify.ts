@@ -79,10 +79,19 @@ export function useVerify(): UseVerifyReturn {
 
     let data: VerifyResult
     try {
-      data = (await response.json()) as VerifyResult
+      const json: unknown = await response.json()
+      if (
+        typeof json !== 'object' ||
+        json === null ||
+        !Array.isArray((json as Record<string, unknown>).verdicts) ||
+        typeof (json as Record<string, unknown>).overall !== 'string'
+      ) {
+        throw new Error('Unexpected response shape')
+      }
+      data = json as VerifyResult
     } catch {
       if (controller.signal.aborted) return
-      setError('Could not reach the server. Check your connection.')
+      setError('Received an unexpected response from the server.')
       setLoading(false)
       return
     }

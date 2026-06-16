@@ -8,14 +8,36 @@ interface ApplicationFormProps {
 export default function ApplicationForm({ onSubmit, disabled }: ApplicationFormProps) {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = e.currentTarget
-    const data = new FormData(form)
+    const fd = new FormData(e.currentTarget)
+
+    const brandName = fd.get('brand_name')
+    const classType = fd.get('class_type')
+    const abvRaw = fd.get('abv')
+    const netContents = fd.get('net_contents')
+    const commodity = fd.get('commodity')
+
+    if (
+      typeof brandName !== 'string' ||
+      typeof classType !== 'string' ||
+      typeof abvRaw !== 'string' ||
+      typeof netContents !== 'string' ||
+      typeof commodity !== 'string'
+    ) {
+      return
+    }
+
+    const abv = parseFloat(abvRaw)
+    if (Number.isNaN(abv) || abv <= 0) return
+
+    const validCommodities: Commodity[] = ['spirits', 'wine', 'malt']
+    if (!validCommodities.includes(commodity as Commodity)) return
+
     onSubmit({
-      brand_name: data.get('brand_name') as string,
-      class_type: data.get('class_type') as string,
-      abv: parseFloat(data.get('abv') as string),
-      net_contents: data.get('net_contents') as string,
-      commodity: data.get('commodity') as Commodity,
+      brand_name: brandName,
+      class_type: classType,
+      abv,
+      net_contents: netContents,
+      commodity: commodity as Commodity,
     })
   }
 
@@ -63,6 +85,7 @@ export default function ApplicationForm({ onSubmit, disabled }: ApplicationFormP
               type="number"
               required
               min={0.1}
+              max={100}
               step={0.1}
               placeholder="e.g., 45"
               className="mt-2 w-full border rounded px-2 py-1 min-h-touch text-base"
