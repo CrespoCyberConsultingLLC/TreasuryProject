@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import type { ApplicationData } from './types/label'
 import { useVerify } from './hooks/use-verify'
+import { useBatch } from './hooks/use-batch'
 import ApplicationForm from './components/application-form'
 import UploadDropzone from './components/upload-dropzone'
 import ResultTable from './components/result-table'
+import BatchProgress, { type BatchProgressItem } from './components/batch-progress'
+import { downloadCsv, exportBatchResultsCsv, type BatchVerificationResult } from './lib/export/csv'
 
-type Step = 'form' | 'upload' | 'results' | 'error'
+type Step = 'form' | 'mode' | 'single-upload' | 'batch-select' | 'batch-progress'
+type DisplayStep = Step | 'single-error' | 'single-results' | 'batch-complete'
 
 function AppDataSummary({ data }: { data: ApplicationData }) {
   return (
@@ -32,11 +36,51 @@ function AppDataSummary({ data }: { data: ApplicationData }) {
 export default function App() {
   const [step, setStep] = useState<Step>('form')
   const [appData, setAppData] = useState<ApplicationData | null>(null)
+  const [batchFiles, setBatchFiles] = useState<File[]>([])
   const { verify, result, error, loading, reset } = useVerify()
+  const batch = useBatch()
+
+  const completedBatchResults = batch.items.flatMap((item): BatchVerificationResult[] => {
+    if (item.status !== 'done' || item.result === null) return []
+
+    return [
+      {
+        fileName: item.file.name,
+        result: item.result,
+      },
+    ]
+  })
+
+  const batchProgressItems: BatchProgressItem[] = batch.items.map((item) => {
+    const progressItem: BatchProgressItem = {
+      id: item.id,
+      fileName: item.file.name,
+      status: item.status,
+    }
+
+    if (item.result !== null) {
+      progressItem.result = item.result
+    }
+    if (item.error !== null) {
+      progressItem.error = item.error
+    }
+
+    return progressItem
+  })
 
   function handleFormSubmit(data: ApplicationData) {
     setAppData(data)
-    setStep('upload')
+    setStep('mode')
+  }
+
+  function handleChooseSingle() {
+    setBatchFiles([])
+    setStep('single-upload')
+  }
+
+  function handleChooseBatch() {
+    setBatchFiles([])
+    setStep('batch-select')
   }
 
   async function handleFileSelected(file: File) {
@@ -44,26 +88,51 @@ export default function App() {
     await verify(appData, file)
   }
 
-  function handleVerifyAnother() {
+  function handleBatchFilesChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    setBatchFiles(files)
+  }
+
+  function handleStartBatch() {
+    if (!appData || batchFiles.length === 0) return
+    batch.start(batchFiles, appData)
+    setStep('batch-progress')
+  }
+
+  function handleDownloadCsv() {
+    const csv = exportBatchResultsCsv(completedBatchResults)
+    downloadCsv(csv)
+  }
+
+  function handleStartOver() {
     reset()
+    batch.reset()
+    setBatchFiles([])
     setAppData(null)
     setStep('form')
   }
 
-  function handleBack() {
+  function handleBackToMode() {
     reset()
-    setStep('form')
+    setStep('mode')
   }
 
   function handleTryAgain() {
     reset()
-    setStep('upload')
+    setStep('single-upload')
   }
 
-  // Derive current display step from state
-  const displayStep: Step = (() => {
-    if (step === 'upload' && !loading && error !== null) return 'error'
-    if (step === 'upload' && !loading && result !== null) return 'results'
+  const displayStep: DisplayStep = (() => {
+    if (step === 'single-upload' && !loading && error !== null) return 'single-error'
+    if (step === 'single-upload' && !loading && result !== null) return 'single-results'
+    if (
+      step === 'batch-progress' &&
+      batch.progress.total > 0 &&
+      batch.progress.completed >= batch.progress.total &&
+      !batch.running
+    ) {
+      return 'batch-complete'
+    }
     return step
   })()
 
@@ -73,14 +142,51 @@ export default function App() {
 
       {displayStep === 'form' && (
         <>
-          <p className="text-base text-gray-600 mb-4">Step 1 of 3: Enter application data</p>
+          <p className="text-base text-gray-600 mb-4">Step 1 of 4: Enter application data</p>
           <ApplicationForm onSubmit={handleFormSubmit} />
         </>
       )}
 
-      {displayStep === 'upload' && (
+      {displayStep === 'mode' && (
+        <section aria-labelledby="mode-heading">
+          <p className="text-base text-gray-600 mb-4">Step 2 of 4: Choose verification mode</p>
+
+          {appData && <AppDataSummary data={appData} />}
+
+          <h2 id="mode-heading" className="text-xl font-bold text-primary mb-3">
+            Verification mode
+          </h2>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={handleChooseSingle}
+              className="min-h-touch rounded border border-primary px-4 py-3 text-left font-bold text-primary"
+            >
+              Verify single label
+            </button>
+            <button
+              type="button"
+              onClick={handleChooseBatch}
+              className="min-h-touch rounded bg-primary px-4 py-3 text-left font-bold text-white"
+            >
+              Verify batch (multiple labels)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStartOver}
+            className="mt-4 min-h-touch inline-flex items-center text-base text-gray-600 underline"
+          >
+            Start over
+          </button>
+        </section>
+      )}
+
+      {displayStep === 'single-upload' && (
         <>
-          <p className="text-base text-gray-600 mb-4">Step 2 of 3: Upload label image</p>
+          <p className="text-base text-gray-600 mb-4">Step 3 of 4: Upload label image</p>
 
           {appData && <AppDataSummary data={appData} />}
 
@@ -94,7 +200,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={handleBack}
+            onClick={handleBackToMode}
             disabled={loading}
             className="mt-4 min-h-touch inline-flex items-center text-base text-gray-600 underline disabled:opacity-50"
           >
@@ -103,9 +209,9 @@ export default function App() {
         </>
       )}
 
-      {displayStep === 'error' && (
+      {displayStep === 'single-error' && (
         <>
-          <p className="text-base text-gray-600 mb-4">Step 2 of 3: Upload label image</p>
+          <p className="text-base text-gray-600 mb-4">Step 3 of 4: Upload label image</p>
 
           {appData && <AppDataSummary data={appData} />}
 
@@ -127,7 +233,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={handleBack}
+            onClick={handleBackToMode}
             className="mt-4 ml-3 min-h-touch inline-flex items-center text-base text-gray-600 underline"
           >
             Back
@@ -135,18 +241,132 @@ export default function App() {
         </>
       )}
 
-      {displayStep === 'results' && result && (
+      {displayStep === 'single-results' && result && (
         <>
-          <p className="text-base text-gray-600 mb-4">Step 3 of 3: Results</p>
+          <p className="text-base text-gray-600 mb-4">Step 4 of 4: Results</p>
           <ResultTable result={result} />
           <button
             type="button"
-            onClick={handleVerifyAnother}
+            onClick={handleStartOver}
             className="mt-5 bg-primary text-white font-bold rounded px-4 min-h-touch"
           >
             Verify another label
           </button>
         </>
+      )}
+
+      {displayStep === 'batch-select' && (
+        <section aria-labelledby="batch-select-heading">
+          <p className="text-base text-gray-600 mb-4">Step 3 of 4: Select label images</p>
+
+          {appData && <AppDataSummary data={appData} />}
+
+          <h2 id="batch-select-heading" className="text-xl font-bold text-primary mb-3">
+            Batch labels
+          </h2>
+
+          <label htmlFor="batch-label-images" className="block text-base font-medium">
+            Batch label images
+          </label>
+          <input
+            id="batch-label-images"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={handleBatchFilesChange}
+            className="mt-2 block w-full rounded border px-2 py-2 text-base file:mr-3 file:min-h-touch file:rounded file:border-0 file:bg-primary file:px-4 file:font-bold file:text-white"
+          />
+
+          <p className="mt-3 text-base text-gray-600" aria-live="polite">
+            {batchFiles.length} {batchFiles.length === 1 ? 'file' : 'files'} selected
+          </p>
+
+          {batchFiles.length > 0 && (
+            <ul aria-label="Selected batch files" className="mt-3 divide-y rounded border">
+              {batchFiles.map((file, index) => (
+                <li key={`${file.name}-${file.size}-${index}`} className="px-3 py-2">
+                  {file.name}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleStartBatch}
+              disabled={batchFiles.length === 0}
+              className="min-h-touch rounded bg-primary px-4 font-bold text-white disabled:opacity-50"
+            >
+              Start batch
+            </button>
+            <button
+              type="button"
+              onClick={handleBackToMode}
+              className="min-h-touch inline-flex items-center text-base text-gray-600 underline"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={handleStartOver}
+              className="min-h-touch inline-flex items-center text-base text-gray-600 underline"
+            >
+              Start over
+            </button>
+          </div>
+        </section>
+      )}
+
+      {(displayStep === 'batch-progress' || displayStep === 'batch-complete') && (
+        <section aria-labelledby="batch-step-heading">
+          <p className="text-base text-gray-600 mb-4">Step 4 of 4: Batch progress</p>
+
+          {appData && <AppDataSummary data={appData} />}
+
+          <h2 id="batch-step-heading" className="sr-only">
+            Batch verification
+          </h2>
+
+          <BatchProgress
+            completed={batch.progress.completed}
+            total={batch.progress.total}
+            items={batchProgressItems}
+            isPaused={batch.paused}
+            onPause={batch.pause}
+            onResume={batch.resume}
+            onCancel={batch.cancel}
+          />
+
+          {displayStep === 'batch-complete' && (
+            <section aria-labelledby="batch-complete-heading" className="mt-5 rounded border p-4">
+              <h2 id="batch-complete-heading" className="text-xl font-bold text-primary">
+                Batch complete
+              </h2>
+              <p className="mt-2 text-base text-gray-600">
+                {batch.progress.completed} labels processed
+              </p>
+
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleDownloadCsv}
+                  disabled={completedBatchResults.length === 0}
+                  className="min-h-touch rounded bg-primary px-4 font-bold text-white disabled:opacity-50"
+                >
+                  Download CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStartOver}
+                  className="min-h-touch rounded border border-primary px-4 font-bold text-primary"
+                >
+                  Start over
+                </button>
+              </div>
+            </section>
+          )}
+        </section>
       )}
     </main>
   )
