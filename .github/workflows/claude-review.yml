@@ -18,10 +18,10 @@ jobs:
     # Only run when the secret is available (skips untrusted forks).
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
-      contents: read
-      pull-requests: write
-      issues: read
-      id-token: write
+      contents: read # checkout repo
+      pull-requests: write # post review comments
+      issues: read # read linked issues for context
+      id-token: write # OIDC token for claude-code-action auth
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
