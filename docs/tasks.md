@@ -129,7 +129,7 @@ Format: every task MUST have all five fields before dispatch.
 - Depends on: TASK-S2-03
 - Verify: `pnpm test api/verify.test.ts`
 
-## TASK-S2-05: latency smoke test + sprint log
+## TASK-S2-05: latency smoke test + sprint log (done)
 
 - Scope: add a latency smoke test that verifies the comparator + handler
   overhead stays under budget (p50 < 5s is the full-pipeline target; the
@@ -140,4 +140,101 @@ Format: every task MUST have all five fields before dispatch.
   updated; sprint-02.md written with task outcomes + decisions; all CI green.
 - Allowed files: api/verify.test.ts, CHANGELOG.md, docs/sprints/sprint-02.md
 - Depends on: TASK-S2-01..04
+- Verify: `pnpm lint && pnpm typecheck && pnpm test`
+
+---
+
+## TASK-S3-01: canvas resize + re-encode
+
+- Scope: implement browser-side canvas resize in src/lib/image/resize.ts. Load
+  the user's File into an Image, draw onto a canvas scaled to ≤1568px longest
+  edge, re-encode as JPEG at quality 0.85, return base64 (no data: prefix) +
+  byteLength. Canvas re-encode strips EXIF/polyglot payloads (ADR-0005).
+  Client-side magic-byte sniff rejects non-JPEG/PNG/WebP before resize.
+- Acceptance: resizeToJpeg(file) returns { base64, mediaType: 'image/jpeg',
+  byteLength }; images ≤1568px are not upscaled; non-image files rejected;
+  works with JPEG, PNG, and WebP input. ≥6 unit tests (use a tiny synthetic
+  image via canvas in tests, or mock the browser APIs).
+- Allowed files: src/lib/image/resize.ts, src/lib/image/resize.test.ts
+- Depends on: —
+- Verify: `pnpm test src/lib/image/resize.test.ts`
+
+## TASK-S3-02: application data form component
+
+- Scope: create src/components/application-form.tsx — a controlled form for
+  entering COLA application data: brand name (text), class/type (text),
+  ABV (number), net contents (text), commodity (select: spirits/wine/malt).
+  All fields required. On submit, calls an onSubmit callback with typed
+  ApplicationData. Accessible: 44px targets, visible labels, fieldset/legend.
+- Acceptance: renders all 5 fields with visible labels; validates required
+  fields before submit; calls onSubmit with correct ApplicationData shape;
+  44px minimum touch targets; keyboard navigable; ≥4 tests (render, required
+  validation, successful submit, commodity select).
+- Allowed files: src/components/application-form.tsx,
+  src/components/application-form.test.tsx
+- Depends on: —
+- Verify: `pnpm test src/components/application-form.test.tsx`
+
+## TASK-S3-03: upload dropzone component
+
+- Scope: create src/components/upload-dropzone.tsx — drag-and-drop or click
+  to upload a single label image. Shows preview thumbnail after selection.
+  Client-side validation: file type (accept image/jpeg,png,webp), file size
+  (≤3MB before resize). Calls onFileSelected(file) callback. Accessible:
+  44px drop target, keyboard operable, screen-reader announce.
+- Acceptance: accepts drag-and-drop and click; shows preview; rejects
+  non-image files with user-facing message; rejects >3MB with message;
+  calls onFileSelected with the File; ≥4 tests.
+- Allowed files: src/components/upload-dropzone.tsx,
+  src/components/upload-dropzone.test.tsx
+- Depends on: —
+- Verify: `pnpm test src/components/upload-dropzone.test.tsx`
+
+## TASK-S3-04: result table component
+
+- Scope: create src/components/result-table.tsx — displays VerifyResult as
+  a per-field verdict table. Each row: field name, expected value, extracted
+  value, verdict status (MATCH/NEEDS_REVIEW/MISMATCH), note/explanation.
+  Status conveyed by icon + text + color (never color alone, constitution §11).
+  Overall verdict displayed prominently. Show per-stage timings.
+  Government warning row includes character-diff highlighting if available.
+- Acceptance: renders 5 verdict rows + overall; uses pass/fail/warn color
+  tokens from tailwind.config.js; icon + text + color for each status;
+  timings displayed; ≥4 tests (render with all-MATCH, mixed results,
+  MISMATCH overall, timings present).
+- Allowed files: src/components/result-table.tsx,
+  src/components/result-table.test.tsx
+- Depends on: —
+- Verify: `pnpm test src/components/result-table.test.tsx`
+
+## TASK-S3-05: wire up single-label verification flow
+
+- Scope: update src/App.tsx to implement the full single-label flow:
+  1. Show application form
+  2. After form submit, show upload dropzone
+  3. On file selected, resize via resizeToJpeg
+  4. POST to /api/verify with application data + resized image
+  5. Show loading state during API call
+  6. Display results via result table
+  7. "Verify another" button to reset
+     Error handling: show plain-language error messages from API. AbortController
+     for cancellation.
+- Acceptance: full flow works end-to-end (form → upload → resize → POST →
+  results → reset); loading state visible; errors displayed; AbortController
+  cancels in-flight request on reset; ≥4 integration tests with mocked fetch.
+- Allowed files: src/App.tsx, src/App.test.tsx, src/hooks/use-verify.ts
+- Depends on: TASK-S3-01..04
+- Verify: `pnpm test src/App.test.tsx`
+
+## TASK-S3-06: accessibility audit + sprint log
+
+- Scope: verify accessibility floor (constitution §11): 18px body, 44px
+  targets, WCAG 2.2 AA contrast, icon+text+color for all statuses, keyboard
+  navigable, screen-reader friendly. Fix any violations. Update CHANGELOG.md.
+  Write docs/sprints/sprint-03.md.
+- Acceptance: all accessibility floor requirements met; CHANGELOG updated;
+  sprint-03.md written; `pnpm lint && pnpm typecheck && pnpm test` all green.
+- Allowed files: src/\*_/_.tsx, src/index.css, CHANGELOG.md,
+  docs/sprints/sprint-03.md
+- Depends on: TASK-S3-01..05
 - Verify: `pnpm lint && pnpm typecheck && pnpm test`

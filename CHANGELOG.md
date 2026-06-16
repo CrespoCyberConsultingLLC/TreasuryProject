@@ -8,6 +8,14 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Sprint 3: Single-label UI (`src/components/` + `src/hooks/`).
+  - Application data form (brand name, class/type, ABV, net contents, commodity).
+  - Upload dropzone (drag & drop, click to browse, client-side type/size validation).
+  - Result table with per-field verdicts (icon + text + color), overall banner, timings.
+  - Canvas resize/re-encode to JPEG ≤1568px (strips EXIF, ADR-0005).
+  - `useVerify` hook: resize → POST /api/verify → result, with AbortController.
+  - Full flow: form → upload → loading → results → reset.
+  - Accessibility floor: 18px body, 44px targets, visible focus ring, keyboard navigable.
 - Sprint 2: Extraction API (`/api/verify` POST endpoint).
   - Zod schemas for API boundary validation (request body + extraction output).
   - Claude Haiku 4.5 vision extraction with tool-use structured output (temperature 0).
