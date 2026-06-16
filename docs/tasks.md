@@ -238,3 +238,74 @@ Format: every task MUST have all five fields before dispatch.
   docs/sprints/sprint-03.md
 - Depends on: TASK-S3-01..05
 - Verify: `pnpm lint && pnpm typecheck && pnpm test`
+
+---
+
+## TASK-S4-01: batch queue hook (use-batch.ts)
+
+- Scope: create src/hooks/use-batch.ts — a React hook that manages a
+  client-side queue of label images for batch verification. Accepts an array
+  of Files + shared ApplicationData. Processes items with configurable
+  concurrency (default 3, max from env BATCH_CONCURRENCY). Uses the existing
+  useVerify pattern (resizeToJpeg → POST /api/verify) per item. Tracks
+  per-item status (pending/processing/done/error), overall progress
+  (completed/total), and supports pause/resume/cancel via AbortController.
+- Acceptance: processes N files concurrently (default 3); tracks per-item
+  status and results; pause stops dispatching new items (in-flight complete);
+  resume continues; cancel aborts all in-flight and stops; overall progress
+  count accurate; ≥8 unit tests with mocked fetch/resize.
+- Allowed files: src/hooks/use-batch.ts, src/hooks/use-batch.test.ts
+- Depends on: —
+- Verify: `pnpm test src/hooks/use-batch.test.ts`
+
+## TASK-S4-02: batch progress component
+
+- Scope: create src/components/batch-progress.tsx — displays batch
+  verification progress. Shows: progress bar (completed/total), per-item
+  status list (file name + status icon), pause/resume button, cancel button,
+  overall stats (match/review/mismatch counts). Accessible: aria-progressbar,
+  status conveyed by icon+text+color.
+- Acceptance: progress bar with aria-valuenow/max; per-item status with
+  icons; pause/resume toggles; cancel button; stat counters update live;
+  ≥4 component tests.
+- Allowed files: src/components/batch-progress.tsx,
+  src/components/batch-progress.test.tsx
+- Depends on: —
+- Verify: `pnpm test src/components/batch-progress.test.tsx`
+
+## TASK-S4-03: CSV export utility
+
+- Scope: create src/lib/export/csv.ts — export batch results as CSV.
+  Columns: file name, overall verdict, brand name (expected/extracted/status),
+  class type, ABV, net contents, government warning, extraction time, total
+  time. Pure function: takes array of batch results → returns CSV string.
+  Also provide a download trigger (create blob + click hidden anchor).
+- Acceptance: CSV output has header row + one data row per label; all verdict
+  fields included; handles special characters (commas, quotes) via RFC 4180
+  escaping; download function creates and clicks a blob URL; ≥6 unit tests.
+- Allowed files: src/lib/export/csv.ts, src/lib/export/csv.test.ts
+- Depends on: —
+- Verify: `pnpm test src/lib/export/csv.test.ts`
+
+## TASK-S4-04: batch UI page in App.tsx
+
+- Scope: add batch mode to the app. After entering application data, user
+  can choose "Verify single label" or "Verify batch (multiple labels)".
+  Batch flow: select multiple files → start batch → show batch-progress →
+  when done show summary + CSV export button. Wire up use-batch hook +
+  batch-progress component + CSV export.
+- Acceptance: mode selector (single vs batch); batch file picker accepts
+  multiple; batch progress displayed during processing; CSV export button
+  appears on completion; "Start over" resets; ≥4 integration tests.
+- Allowed files: src/App.tsx, src/App.test.tsx
+- Depends on: TASK-S4-01..03
+- Verify: `pnpm test src/App.test.tsx`
+
+## TASK-S4-05: sprint log + CHANGELOG
+
+- Scope: update CHANGELOG.md under [Unreleased]. Write
+  docs/sprints/sprint-04.md sprint log. Ensure all CI checks pass.
+- Acceptance: CHANGELOG updated; sprint-04.md written; all green.
+- Allowed files: CHANGELOG.md, docs/sprints/sprint-04.md
+- Depends on: TASK-S4-01..04
+- Verify: `pnpm lint && pnpm typecheck && pnpm test`

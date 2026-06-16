@@ -8,6 +8,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Sprint 4: Batch mode (`src/hooks/use-batch.ts` + `src/components/batch-progress.tsx`).
+  - Client-orchestrated batch queue with configurable concurrency (default 3).
+  - Per-item status tracking (pending/processing/done/error) with pause/resume/cancel.
+  - Batch progress component with ARIA progressbar, live stat counters (match/review/mismatch).
+  - CSV export of batch results (RFC 4180, all verdict fields + timings).
+  - Mode selector in App.tsx: single label vs batch verification.
 - Sprint 3: Single-label UI (`src/components/` + `src/hooks/`).
   - Application data form (brand name, class/type, ABV, net contents, commodity).
   - Upload dropzone (drag & drop, click to browse, client-side type/size validation).

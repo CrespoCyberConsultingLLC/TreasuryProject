@@ -3,15 +3,27 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import type { ApplicationData, VerifyResult } from './types/label'
+import type { BatchItem, UseBatchReturn } from './hooks/use-batch'
 
-// Mock the useVerify hook so we control its return values
 vi.mock('./hooks/use-verify', () => {
   return {
     useVerify: vi.fn(),
   }
 })
 
-// Mock resizeToJpeg so UploadDropzone → file selection works without canvas
+vi.mock('./hooks/use-batch', () => {
+  return {
+    useBatch: vi.fn(),
+  }
+})
+
+vi.mock('./lib/export/csv', () => {
+  return {
+    exportBatchResultsCsv: vi.fn(),
+    downloadCsv: vi.fn(),
+  }
+})
+
 vi.mock('./lib/image/resize', () => ({
   resizeToJpeg: vi.fn().mockResolvedValue({
     base64: 'abc123',
@@ -21,8 +33,13 @@ vi.mock('./lib/image/resize', () => ({
 }))
 
 import { useVerify } from './hooks/use-verify'
+import { useBatch } from './hooks/use-batch'
+import { downloadCsv, exportBatchResultsCsv } from './lib/export/csv'
 
 const mockUseVerify = vi.mocked(useVerify)
+const mockUseBatch = vi.mocked(useBatch)
+const mockExportBatchResultsCsv = vi.mocked(exportBatchResultsCsv)
+const mockDownloadCsv = vi.mocked(downloadCsv)
 
 const SAMPLE_RESULT: VerifyResult = {
   verdicts: [
@@ -38,6 +55,12 @@ const SAMPLE_RESULT: VerifyResult = {
   overall: 'MATCH',
   timings: { extractMs: 100, compareMs: 10, totalMs: 110 },
   usedRetryModel: false,
+}
+
+const REVIEW_RESULT: VerifyResult = {
+  ...SAMPLE_RESULT,
+  overall: 'NEEDS_REVIEW',
+  timings: { extractMs: 150, compareMs: 12, totalMs: 162 },
 }
 
 function makeVerifyHook({
@@ -56,6 +79,25 @@ function makeVerifyHook({
   mockUseVerify.mockReturnValue({ verify, result, error, loading, reset })
 }
 
+function makeBatchHook(overrides: Partial<UseBatchReturn> = {}) {
+  const hook: UseBatchReturn = {
+    items: [],
+    progress: { completed: 0, total: 0 },
+    running: false,
+    paused: false,
+    canceled: false,
+    start: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    cancel: vi.fn(),
+    reset: vi.fn(),
+    ...overrides,
+  }
+
+  mockUseBatch.mockReturnValue(hook)
+  return hook
+}
+
 async function fillAndSubmitForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Brand Name'), 'Blackwood Reserve')
   await user.type(screen.getByLabelText('Class/Type'), 'Straight Bourbon Whiskey')
@@ -66,13 +108,41 @@ async function fillAndSubmitForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Verify Label' }))
 }
 
+async function chooseSingleMode(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Verify single label' }))
+}
+
+async function chooseBatchMode(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Verify batch (multiple labels)' }))
+}
+
+function makeFile(name: string) {
+  return new File(['image-data'], name, { type: 'image/jpeg' })
+}
+
+function makeBatchItem(
+  name: string,
+  status: BatchItem['status'],
+  result: VerifyResult | null = null,
+): BatchItem {
+  return {
+    id: `batch-${name}`,
+    file: makeFile(name),
+    status,
+    result,
+    error: null,
+  }
+}
+
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockExportBatchResultsCsv.mockReturnValue('csv-output')
+    makeVerifyHook()
+    makeBatchHook()
   })
 
   it('renders the form initially', () => {
-    makeVerifyHook()
     render(<App />)
 
     expect(screen.getByText('LabelCheck')).toBeInTheDocument()
@@ -80,23 +150,33 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Verify Label' })).toBeInTheDocument()
   })
 
-  it('shows the upload step after form submit', async () => {
+  it('shows a mode selector after form submit', async () => {
     const user = userEvent.setup()
-    makeVerifyHook()
     render(<App />)
 
     await fillAndSubmitForm(user)
 
-    expect(screen.getByText('Step 2 of 3: Upload label image')).toBeInTheDocument()
+    expect(screen.getByText('Step 2 of 4: Choose verification mode')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Verify single label' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Verify batch (multiple labels)' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the single-label upload flow behind single mode', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseSingleMode(user)
+
+    expect(screen.getByText('Step 3 of 4: Upload label image')).toBeInTheDocument()
     expect(screen.getByText('Drag & drop a label image, or click to browse')).toBeInTheDocument()
-    // App data summary is visible
     expect(screen.getByText(/Blackwood Reserve/)).toBeInTheDocument()
   })
 
   it('shows results after verification completes successfully', async () => {
     const user = userEvent.setup()
-
-    // First render: loading=false, no result yet
     let verifyResolve!: () => void
     const verifyFn = vi.fn().mockImplementation(() => {
       return new Promise<void>((resolve) => {
@@ -108,23 +188,17 @@ describe('App', () => {
     const { rerender } = render(<App />)
 
     await fillAndSubmitForm(user)
+    await chooseSingleMode(user)
 
-    // Simulate file selection via the hidden input
-    const input = screen.getByRole('button', {
-      name: /upload label image/i,
-    })
-    expect(input).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /upload label image/i })).toBeInTheDocument()
 
-    // Upload a file by clicking the dropzone area
-    const file = new File(['data'], 'label.jpg', { type: 'image/jpeg' })
+    const file = makeFile('label.jpg')
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
     await user.upload(fileInput, file)
 
-    // Now resolve the verify promise and re-render with result
     verifyResolve()
     await waitFor(() => expect(verifyFn).toHaveBeenCalledOnce())
 
-    // Re-render hook returning result
     makeVerifyHook({
       result: SAMPLE_RESULT,
       verify: verifyFn as unknown as (appData: ApplicationData, file: File) => Promise<void>,
@@ -132,9 +206,9 @@ describe('App', () => {
     rerender(<App />)
 
     await waitFor(() => {
-      expect(screen.getByText('Step 3 of 3: Results')).toBeInTheDocument()
+      expect(screen.getByText('Step 4 of 4: Results')).toBeInTheDocument()
     })
-    expect(screen.getByText('✓ All fields verified')).toBeInTheDocument()
+    expect(screen.getByText(/All fields verified/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Verify another label' })).toBeInTheDocument()
   })
 
@@ -142,24 +216,19 @@ describe('App', () => {
     const user = userEvent.setup()
     const resetFn = vi.fn() as unknown as () => void
 
-    // Hook returns result immediately so the app shows results step as soon
-    // as a file is selected (verify() resolves instantly with result set).
     makeVerifyHook({ result: SAMPLE_RESULT, reset: resetFn })
     render(<App />)
 
-    // Submit the form — since hook already has result, displayStep → results
     await fillAndSubmitForm(user)
+    await chooseSingleMode(user)
 
     await waitFor(() => {
-      expect(screen.getByText('Step 3 of 3: Results')).toBeInTheDocument()
+      expect(screen.getByText('Step 4 of 4: Results')).toBeInTheDocument()
     })
-    expect(screen.getByRole('button', { name: 'Verify another label' })).toBeInTheDocument()
 
-    // After clicking "Verify another", reset() is called and app goes to form
     await user.click(screen.getByRole('button', { name: 'Verify another label' }))
 
     expect(resetFn).toHaveBeenCalledOnce()
-    // App navigates back to form step
     expect(screen.getByLabelText('Brand Name')).toBeInTheDocument()
   })
 
@@ -174,6 +243,7 @@ describe('App', () => {
     render(<App />)
 
     await fillAndSubmitForm(user)
+    await chooseSingleMode(user)
 
     await waitFor(() => {
       expect(
@@ -181,5 +251,154 @@ describe('App', () => {
       ).toBeInTheDocument()
     })
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('opens batch mode with a multi-file picker after the mode selector', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseBatchMode(user)
+
+    expect(screen.getByText('Step 3 of 4: Select label images')).toBeInTheDocument()
+    const input = screen.getByLabelText('Batch label images')
+    expect(input).toHaveAttribute('multiple')
+    expect(screen.getByRole('button', { name: 'Start batch' })).toBeDisabled()
+  })
+
+  it('starts a batch with all selected files and the submitted application data', async () => {
+    const user = userEvent.setup()
+    const start = vi.fn()
+    makeBatchHook({ start })
+    render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseBatchMode(user)
+    const files = [makeFile('front.jpg'), makeFile('back.jpg')]
+    await user.upload(screen.getByLabelText('Batch label images'), files)
+
+    expect(screen.getByText('front.jpg')).toBeInTheDocument()
+    expect(screen.getByText('back.jpg')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Start batch' }))
+
+    expect(start).toHaveBeenCalledWith(
+      files,
+      expect.objectContaining({
+        brand_name: 'Blackwood Reserve',
+        class_type: 'Straight Bourbon Whiskey',
+        abv: 45,
+        net_contents: '750 mL',
+        commodity: 'spirits',
+      }),
+    )
+  })
+
+  it('renders batch progress and wires pause, resume, and cancel controls', async () => {
+    const user = userEvent.setup()
+    const pause = vi.fn()
+    const resume = vi.fn()
+    const cancel = vi.fn()
+    const { rerender } = render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseBatchMode(user)
+    await user.upload(screen.getByLabelText('Batch label images'), [makeFile('front.jpg')])
+    await user.click(screen.getByRole('button', { name: 'Start batch' }))
+
+    makeBatchHook({
+      items: [makeBatchItem('front.jpg', 'processing')],
+      progress: { completed: 0, total: 1 },
+      running: true,
+      paused: false,
+      pause,
+      resume,
+      cancel,
+    })
+    rerender(<App />)
+
+    expect(screen.getByText('Batch progress')).toBeInTheDocument()
+    expect(screen.getByText('front.jpg')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pause batch' }))
+    expect(pause).toHaveBeenCalledOnce()
+
+    makeBatchHook({
+      items: [makeBatchItem('front.jpg', 'processing')],
+      progress: { completed: 0, total: 1 },
+      running: true,
+      paused: true,
+      pause,
+      resume,
+      cancel,
+    })
+    rerender(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Resume batch' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel batch' }))
+
+    expect(resume).toHaveBeenCalledOnce()
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it('shows a batch completion summary and downloads CSV for finished results', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseBatchMode(user)
+    await user.upload(screen.getByLabelText('Batch label images'), [
+      makeFile('front.jpg'),
+      makeFile('back.jpg'),
+    ])
+    await user.click(screen.getByRole('button', { name: 'Start batch' }))
+
+    makeBatchHook({
+      items: [
+        makeBatchItem('front.jpg', 'done', SAMPLE_RESULT),
+        makeBatchItem('back.jpg', 'done', REVIEW_RESULT),
+      ],
+      progress: { completed: 2, total: 2 },
+      running: false,
+    })
+    rerender(<App />)
+
+    expect(screen.getByText('Batch complete')).toBeInTheDocument()
+    expect(screen.getByText('2 labels processed')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Download CSV' }))
+
+    expect(mockExportBatchResultsCsv).toHaveBeenCalledWith([
+      { fileName: 'front.jpg', result: SAMPLE_RESULT },
+      { fileName: 'back.jpg', result: REVIEW_RESULT },
+    ])
+    expect(mockDownloadCsv).toHaveBeenCalledWith('csv-output')
+  })
+
+  it('start over resets batch, single verification, selected files, and application data', async () => {
+    const user = userEvent.setup()
+    const singleReset = vi.fn()
+    const batchReset = vi.fn()
+    makeVerifyHook({ reset: singleReset })
+    makeBatchHook({
+      items: [makeBatchItem('front.jpg', 'done', SAMPLE_RESULT)],
+      progress: { completed: 1, total: 1 },
+      running: false,
+      reset: batchReset,
+    })
+    render(<App />)
+
+    await fillAndSubmitForm(user)
+    await chooseBatchMode(user)
+    await user.upload(screen.getByLabelText('Batch label images'), [makeFile('front.jpg')])
+    await user.click(screen.getByRole('button', { name: 'Start batch' }))
+
+    expect(screen.getByText('Batch complete')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+
+    expect(singleReset).toHaveBeenCalledOnce()
+    expect(batchReset).toHaveBeenCalledOnce()
+    expect(screen.getByLabelText('Brand Name')).toBeInTheDocument()
+    expect(screen.queryByText('front.jpg')).not.toBeInTheDocument()
   })
 })
