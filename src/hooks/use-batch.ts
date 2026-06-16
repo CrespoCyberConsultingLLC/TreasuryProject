@@ -50,6 +50,7 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
   const batchIdRef = useRef(0)
   const pausedRef = useRef(false)
   const canceledRef = useRef(false)
+  const runningRef = useRef(false)
 
   const progress = useMemo(
     () => ({
@@ -136,6 +137,7 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
       activeCountRef.current === 0 &&
       nextIndexRef.current >= filesRef.current.length
     ) {
+      runningRef.current = false
       setRunning(false)
       setPaused(false)
       pausedRef.current = false
@@ -162,7 +164,9 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
         error: null,
       })),
     )
-    setRunning(files.length > 0)
+    const willRun = files.length > 0
+    runningRef.current = willRun
+    setRunning(willRun)
     setPaused(false)
     setCanceled(false)
 
@@ -172,13 +176,13 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
   }
 
   function pause() {
-    if (canceledRef.current || filesRef.current.length === 0) return
+    if (canceledRef.current || !runningRef.current || filesRef.current.length === 0) return
     pausedRef.current = true
     setPaused(true)
   }
 
   function resume() {
-    if (canceledRef.current || filesRef.current.length === 0) return
+    if (canceledRef.current || !runningRef.current || filesRef.current.length === 0) return
     pausedRef.current = false
     setPaused(false)
     setRunning(true)
@@ -199,6 +203,7 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
           : { ...item, status: 'error', result: null, error: 'Batch was canceled.' },
       ),
     )
+    runningRef.current = false
     setRunning(false)
     setPaused(false)
     setCanceled(true)
@@ -213,6 +218,7 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
     pausedRef.current = false
     canceledRef.current = false
     setItems([])
+    runningRef.current = false
     setRunning(false)
     setPaused(false)
     setCanceled(false)
@@ -305,7 +311,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function resolveBatchConcurrency(requested?: number): number {
   const requestedConcurrency = normalizeConcurrency(requested ?? DEFAULT_CONCURRENCY)
-  const envLimit = parseConcurrencyValue(import.meta.env.BATCH_CONCURRENCY)
+  const envLimit = parseConcurrencyValue(import.meta.env.VITE_BATCH_CONCURRENCY)
   return envLimit === null ? requestedConcurrency : Math.min(requestedConcurrency, envLimit)
 }
 

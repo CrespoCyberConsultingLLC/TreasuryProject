@@ -1,6 +1,5 @@
 import type { Verdict, VerifyResult } from '../types/label'
-
-export type BatchItemStatus = 'pending' | 'processing' | 'done' | 'error'
+import type { BatchItemStatus } from '../hooks/use-batch'
 
 export interface BatchProgressItem {
   id: string
@@ -164,7 +163,10 @@ export default function BatchProgress({
         </div>
       </dl>
 
-      <ul aria-label="Batch file statuses" className="divide-y rounded border">
+      <ul
+        aria-label="Batch file statuses"
+        className="divide-y rounded border max-h-96 overflow-y-auto"
+      >
         {items.map((item) => {
           const status = STATUS_META[item.status]
           const verdict = item.result ? VERDICT_META[item.result.overall] : null

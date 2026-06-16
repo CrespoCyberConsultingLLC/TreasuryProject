@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import type { ApplicationData } from './types/label'
 import { useVerify } from './hooks/use-verify'
 import { useBatch } from './hooks/use-batch'
@@ -40,33 +40,29 @@ export default function App() {
   const { verify, result, error, loading, reset } = useVerify()
   const batch = useBatch()
 
-  const completedBatchResults = batch.items.flatMap((item): BatchVerificationResult[] => {
-    if (item.status !== 'done' || item.result === null) return []
+  const completedBatchResults = useMemo(
+    () =>
+      batch.items.flatMap((item): BatchVerificationResult[] => {
+        if (item.status !== 'done' || item.result === null) return []
+        return [{ fileName: item.file.name, result: item.result }]
+      }),
+    [batch.items],
+  )
 
-    return [
-      {
-        fileName: item.file.name,
-        result: item.result,
-      },
-    ]
-  })
-
-  const batchProgressItems: BatchProgressItem[] = batch.items.map((item) => {
-    const progressItem: BatchProgressItem = {
-      id: item.id,
-      fileName: item.file.name,
-      status: item.status,
-    }
-
-    if (item.result !== null) {
-      progressItem.result = item.result
-    }
-    if (item.error !== null) {
-      progressItem.error = item.error
-    }
-
-    return progressItem
-  })
+  const batchProgressItems: BatchProgressItem[] = useMemo(
+    () =>
+      batch.items.map((item) => {
+        const progressItem: BatchProgressItem = {
+          id: item.id,
+          fileName: item.file.name,
+          status: item.status,
+        }
+        if (item.result !== null) progressItem.result = item.result
+        if (item.error !== null) progressItem.error = item.error
+        return progressItem
+      }),
+    [batch.items],
+  )
 
   function handleFormSubmit(data: ApplicationData) {
     setAppData(data)
@@ -282,7 +278,10 @@ export default function App() {
           </p>
 
           {batchFiles.length > 0 && (
-            <ul aria-label="Selected batch files" className="mt-3 divide-y rounded border">
+            <ul
+              aria-label="Selected batch files"
+              className="mt-3 divide-y rounded border max-h-96 overflow-y-auto"
+            >
               {batchFiles.map((file, index) => (
                 <li key={`${file.name}-${file.size}-${index}`} className="px-3 py-2">
                   {file.name}

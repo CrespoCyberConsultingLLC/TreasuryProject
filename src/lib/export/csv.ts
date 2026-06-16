@@ -73,12 +73,12 @@ function toCsvRow(batchResult: BatchVerificationResult): CsvCell[] {
   ]
 }
 
+/**
+ * Unconditionally quote every cell to prevent CSV formula injection.
+ * Model-extracted text is untrusted (constitution §5) — cells starting with
+ * =, +, -, @, \t, or ; can be interpreted as formulas by Excel/LibreOffice.
+ */
 function escapeCsvCell(value: CsvCell): string {
   const text = String(value)
-
-  if (!/[",\r\n]/.test(text)) {
-    return text
-  }
-
   return `"${text.replaceAll('"', '""')}"`
 }

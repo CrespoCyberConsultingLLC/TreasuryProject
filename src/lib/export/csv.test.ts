@@ -2,6 +2,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { exportBatchResultsCsv, downloadCsv } from './csv'
 import type { FieldVerdict, VerifyResult, Verdict } from '../../types/label'
 
+/** All cells are unconditionally quoted for CSV injection protection. */
+function q(value: string | number): string {
+  return `"${String(value).replaceAll('"', '""')}"`
+}
+
 const HEADER = [
   'File Name',
   'Overall Verdict',
@@ -22,7 +27,9 @@ const HEADER = [
   'Government Warning Status',
   'Extraction Time (ms)',
   'Total Time (ms)',
-].join(',')
+]
+  .map((h) => q(h))
+  .join(',')
 
 function makeVerdict(
   field: FieldVerdict['field'],
@@ -102,7 +109,9 @@ describe('exportBatchResultsCsv', () => {
           'MATCH',
           '1200',
           '1205',
-        ].join(','),
+        ]
+          .map((v) => q(v))
+          .join(','),
       ].join('\r\n'),
     )
   })
@@ -144,9 +153,9 @@ describe('exportBatchResultsCsv', () => {
 
     const rows = csv.split('\r\n')
     expect(rows).toHaveLength(3)
-    expect(rows[1]?.startsWith('first.jpg,MATCH')).toBe(true)
-    expect(rows[2]?.startsWith('second.jpg,MISMATCH')).toBe(true)
-    expect(rows[2]).toContain('Blackwood Reserve,Blackwood,MISMATCH')
+    expect(rows[1]?.startsWith('"first.jpg","MATCH"')).toBe(true)
+    expect(rows[2]?.startsWith('"second.jpg","MISMATCH"')).toBe(true)
+    expect(rows[2]).toContain('"Blackwood Reserve","Blackwood","MISMATCH"')
   })
 
   it('escapes commas, quotes, and newlines using RFC 4180 quoting', () => {
@@ -208,7 +217,9 @@ describe('exportBatchResultsCsv', () => {
         '',
         '1200',
         '1205',
-      ].join(','),
+      ]
+        .map((v) => q(v))
+        .join(','),
     )
   })
 })

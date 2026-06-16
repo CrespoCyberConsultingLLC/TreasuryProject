@@ -167,8 +167,8 @@ describe('useBatch', () => {
     expect(result.current.running).toBe(false)
   })
 
-  it('caps requested concurrency by BATCH_CONCURRENCY from the environment', async () => {
-    vi.stubEnv('BATCH_CONCURRENCY', '2')
+  it('caps requested concurrency by VITE_BATCH_CONCURRENCY from the environment', async () => {
+    vi.stubEnv('VITE_BATCH_CONCURRENCY', '2')
     const { calls } = installFetchMock()
     const files = makeFiles(4)
     const { result } = renderHook(() => useBatch({ concurrency: 5 }))
