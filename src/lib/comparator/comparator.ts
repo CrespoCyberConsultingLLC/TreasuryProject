@@ -10,11 +10,11 @@
  */
 import type {
   ApplicationData,
+  CompareResult,
   Confidence,
   ExtractedLabel,
   FieldVerdict,
   Verdict,
-  VerifyResult,
 } from '../../types/label'
 import { normalize, levenshtein } from './normalize'
 import { parseAbv, compareAbv } from './abv'
@@ -74,8 +74,8 @@ function worstVerdict(a: Verdict, b: Verdict): Verdict {
   return 'MATCH'
 }
 
-/** Full per-label comparison → per-field verdicts + overall (worst field) + timing slot. */
-export function compareLabel(_app: ApplicationData, _extracted: ExtractedLabel): VerifyResult {
+/** Full per-label comparison → per-field verdicts + overall (worst field). */
+export function compareLabel(_app: ApplicationData, _extracted: ExtractedLabel): CompareResult {
   const app = _app
   const extracted = _extracted
   const verdicts: FieldVerdict[] = []
@@ -205,9 +205,5 @@ export function compareLabel(_app: ApplicationData, _extracted: ExtractedLabel):
   // Overall = worst field
   const overall = verdicts.reduce<Verdict>((acc, v) => worstVerdict(acc, v.status), 'MATCH')
 
-  return {
-    verdicts,
-    overall,
-    timings: { extractMs: 0, compareMs: 0, totalMs: 0 },
-  }
+  return { verdicts, overall }
 }

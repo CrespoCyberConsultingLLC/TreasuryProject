@@ -70,10 +70,19 @@ export interface Timings {
   totalMs: number
 }
 
+/** The comparator's output — verdicts + overall, timings filled by caller. */
+export interface CompareResult {
+  verdicts: FieldVerdict[]
+  /** Overall = worst field (MISMATCH > NEEDS_REVIEW > MATCH). */
+  overall: Verdict
+}
+
 /** The full /api/verify response for a single label. */
 export interface VerifyResult {
   verdicts: FieldVerdict[]
   /** Overall = worst field (MISMATCH > NEEDS_REVIEW > MATCH). */
   overall: Verdict
   timings: Timings
+  /** Whether the low-confidence retry model was used for extraction. */
+  usedRetryModel: boolean
 }

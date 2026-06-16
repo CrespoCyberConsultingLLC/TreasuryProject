@@ -22,6 +22,15 @@ export interface AnthropicConfig {
   maxTokens: number
 }
 
+/** Parse and validate ANTHROPIC_MAX_TOKENS from the environment. */
+function validateMaxTokens(raw: string | undefined): number {
+  const n = Number(raw ?? 512)
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new Error('ANTHROPIC_MAX_TOKENS must be a positive number')
+  }
+  return n
+}
+
 /**
  * Resolve runtime config from the environment. Throws if the API key is missing,
  * so a misconfigured deploy fails loudly rather than calling the model unauthenticated.
@@ -36,6 +45,6 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): AnthropicCo
     model: env.ANTHROPIC_MODEL ?? DEFAULT_MODEL,
     retryModel: env.ANTHROPIC_RETRY_MODEL ?? DEFAULT_RETRY_MODEL,
     retryEnabled: env.ANTHROPIC_RETRY_ENABLED === 'true',
-    maxTokens: Number(env.ANTHROPIC_MAX_TOKENS ?? 512),
+    maxTokens: validateMaxTokens(env.ANTHROPIC_MAX_TOKENS),
   }
 }
