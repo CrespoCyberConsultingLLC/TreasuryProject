@@ -105,6 +105,9 @@ function buildDiff(extracted: string, expected: string): WarningDiffSegment[] {
   return segments
 }
 
+/** Maximum warning text length to process — guards against adversarial/hallucinated input. */
+const MAX_WARNING_LENGTH = 1000
+
 export function checkWarning(
   extracted: string | null,
   prefixAllCaps: boolean | null,
@@ -117,6 +120,17 @@ export function checkWarning(
     return {
       status: 'NEEDS_REVIEW',
       note: 'Government warning text could not be extracted from the label.',
+      diff: [],
+      capsOk: prefixAllCaps === true,
+      boldUncertain: appearsBold !== true,
+    }
+  }
+
+  // Guard against adversarial/hallucinated input that would allocate a large DP table
+  if (extracted.length > MAX_WARNING_LENGTH) {
+    return {
+      status: 'MISMATCH',
+      note: `Extracted warning text exceeds ${MAX_WARNING_LENGTH} characters — likely not a valid government warning.`,
       diff: [],
       capsOk: prefixAllCaps === true,
       boldUncertain: appearsBold !== true,

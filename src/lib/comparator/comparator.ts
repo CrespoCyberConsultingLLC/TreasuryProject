@@ -177,19 +177,28 @@ export function compareLabel(_app: ApplicationData, _extracted: ExtractedLabel):
     confidence: ncField.confidence,
   })
 
-  // government_warning
+  // government_warning — low confidence overrides just like other fields
   const warnField = extracted.government_warning
-  const warnResult = checkWarning(
-    warnField.value,
-    warnField.prefix_all_caps,
-    warnField.appears_bold,
-  )
+  let warnStatus: Verdict
+  let warnNote: string
+  if (warnField.confidence === 'low') {
+    warnStatus = 'NEEDS_REVIEW'
+    warnNote = 'Low confidence extraction'
+  } else {
+    const warnResult = checkWarning(
+      warnField.value,
+      warnField.prefix_all_caps,
+      warnField.appears_bold,
+    )
+    warnStatus = warnResult.status
+    warnNote = warnResult.note
+  }
   verdicts.push({
     field: 'government_warning',
-    status: warnResult.status,
+    status: warnStatus,
     expected: 'GOVERNMENT WARNING (27 CFR 16.21/16.22)',
     extracted: warnField.value ?? '(unreadable)',
-    note: warnResult.note,
+    note: warnNote,
     confidence: warnField.confidence,
   })
 

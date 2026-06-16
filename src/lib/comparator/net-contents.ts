@@ -45,6 +45,13 @@ export function parseNetContentsMl(text: string): number | null {
     return isFinite(v) ? Math.round(v * FL_OZ_TO_ML) : null
   }
 
+  // Match centilitres: e.g. "75 cl", "75CL" (common on imported labels)
+  const clMatch = t.match(/^([\d.]+)\s*cl$/i)
+  if (clMatch) {
+    const v = parseFloat(clMatch[1]!)
+    return isFinite(v) ? Math.round(v * 10) : null
+  }
+
   return null
 }
 

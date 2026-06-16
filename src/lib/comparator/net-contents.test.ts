@@ -74,6 +74,12 @@ describe('parseNetContentsMl', () => {
   it('converts 3 L correctly to 3000 mL', () => {
     expect(parseNetContentsMl('3 L')).toBe(3000)
   })
+
+  it('parses centilitres: "75 cl" → 750', () => {
+    expect(parseNetContentsMl('75 cl')).toBe(750)
+    expect(parseNetContentsMl('75CL')).toBe(750)
+    expect(parseNetContentsMl('70 CL')).toBe(700)
+  })
 })
 
 // ---------------------------------------------------------------------------

@@ -51,6 +51,13 @@ describe('compareStringField', () => {
     expect(result.status).toBe('NEEDS_REVIEW')
     expect(result.note).toBe('Field could not be read from label')
   })
+
+  it('medium confidence proceeds through the normal comparison ladder', () => {
+    // Medium confidence is trusted — only 'low' triggers the override
+    const result = compareStringField('Blue Label', 'Blue Label', 'medium')
+    expect(result.status).toBe('MATCH')
+    expect(result.note).toBe('Exact match')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -293,8 +300,7 @@ describe('integration: full label scenarios', () => {
   })
 
   // 8. Low confidence on all extractable fields → all NEEDS_REVIEW
-  // Note: checkWarning does not receive confidence directly — boldUncertain (appears_bold: null)
-  // is used to trigger NEEDS_REVIEW on the warning field.
+  // government_warning confidence is now checked directly (not via boldUncertain workaround)
   it('scenario 8: low confidence extraction across all fields → all NEEDS_REVIEW, overall NEEDS_REVIEW', () => {
     const result = compareLabel(
       iApp(),
@@ -303,12 +309,11 @@ describe('integration: full label scenarios', () => {
         class_type: { value: 'Straight Bourbon Whiskey', confidence: 'low' },
         abv_statement: { value: '45% ALC./VOL.', confidence: 'low' },
         net_contents: { value: '750 mL', confidence: 'low' },
-        // appears_bold: null → boldUncertain = true → NEEDS_REVIEW from checkWarning
         government_warning: {
           value: GOVERNMENT_WARNING,
           confidence: 'low',
           prefix_all_caps: true,
-          appears_bold: null,
+          appears_bold: true,
         },
       }),
     )

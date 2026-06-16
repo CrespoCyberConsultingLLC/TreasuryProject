@@ -137,4 +137,21 @@ describe('compareAbv', () => {
     expect(result.note).toContain('45')
     expect(result.note).toContain('45.5')
   })
+
+  it('wine: exact boundary value (14.0 vs 14.0) → MATCH', () => {
+    expect(compareAbv(14.0, 14.0, 'wine').status).toBe('MATCH')
+  })
+
+  it('wine: 14.5 label vs 14.0 application → MISMATCH (crosses tax-class boundary)', () => {
+    // diff = 0.5, within ±1.5 tolerance for table wine, but crosses 14% boundary
+    const result = compareAbv(14.5, 14.0, 'wine')
+    expect(result.status).toBe('MISMATCH')
+    expect(result.note).toMatch(/tax.class/i)
+  })
+
+  it('wine: 15.5 label vs 14.0 application → MISMATCH (exceeds tolerance)', () => {
+    // diff = 1.5, at boundary of ±1.5 tolerance for table wine, but also crosses class
+    const result = compareAbv(15.5, 14.0, 'wine')
+    expect(result.status).toBe('MISMATCH')
+  })
 })

@@ -111,4 +111,19 @@ describe('checkWarning', () => {
     expect(result.diff.length).toBeGreaterThan(0)
     expect(result.diff.every((s) => s.type === 'equal')).toBe(true)
   })
+
+  it('case variation in body text → MISMATCH (canonicalization is case-sensitive by design)', () => {
+    // The regulation requires specific verbatim text including casing for the warning body.
+    // OCR case variants are treated as deviations that require human review via MISMATCH.
+    const lowercased = GOVERNMENT_WARNING.replace('According', 'according')
+    const result = checkWarning(lowercased, true, true)
+    expect(result.status).toBe('MISMATCH')
+  })
+
+  it('excessively long extracted text → MISMATCH (input length guard)', () => {
+    const longText = 'A'.repeat(1500)
+    const result = checkWarning(longText, true, true)
+    expect(result.status).toBe('MISMATCH')
+    expect(result.note).toContain('exceeds')
+  })
 })

@@ -37,8 +37,8 @@ export function levenshtein(a: string, b: string): number {
   const n = b.length
 
   // Use a single row rolling array for O(min(m,n)) space
-  const prev = new Array<number>(n + 1)
-  const curr = new Array<number>(n + 1)
+  let prev = new Array<number>(n + 1)
+  let curr = new Array<number>(n + 1)
 
   for (let j = 0; j <= n; j++) prev[j] = j
 
@@ -51,7 +51,8 @@ export function levenshtein(a: string, b: string): number {
         curr[j] = 1 + Math.min(prev[j - 1]!, prev[j]!, curr[j - 1]!)
       }
     }
-    for (let j = 0; j <= n; j++) prev[j] = curr[j]!
+    // Swap references instead of copying element-by-element
+    ;[prev, curr] = [curr, prev]
   }
 
   return prev[n]!

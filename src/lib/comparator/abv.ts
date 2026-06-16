@@ -125,60 +125,56 @@ export function compareAbv(
 ): AbvComparison {
   const diff = Math.abs(labelAbv - applicationAbv)
 
-  if (commodity === 'spirits') {
-    const tolerance = ABV_TOLERANCE.spirits
-    if (diff <= tolerance) {
-      return {
-        status: 'MATCH',
-        note: `Label ABV ${labelAbv}% is within ±${tolerance}% of application ABV ${applicationAbv}%.`,
+  switch (commodity) {
+    case 'spirits':
+    case 'malt': {
+      const tolerance = commodity === 'spirits' ? ABV_TOLERANCE.spirits : ABV_TOLERANCE.malt
+      if (diff <= tolerance) {
+        return {
+          status: 'MATCH',
+          note: `Label ABV ${labelAbv}% is within ±${tolerance}% of application ABV ${applicationAbv}%.`,
+        }
       }
-    }
-    return {
-      status: 'MISMATCH',
-      note: `Label ABV ${labelAbv}% differs from application ABV ${applicationAbv}% by ${diff.toFixed(2)}%, exceeding the ±${tolerance}% tolerance.`,
-    }
-  }
-
-  if (commodity === 'malt') {
-    const tolerance = ABV_TOLERANCE.malt
-    if (diff <= tolerance) {
-      return {
-        status: 'MATCH',
-        note: `Label ABV ${labelAbv}% is within ±${tolerance}% of application ABV ${applicationAbv}%.`,
-      }
-    }
-    return {
-      status: 'MISMATCH',
-      note: `Label ABV ${labelAbv}% differs from application ABV ${applicationAbv}% by ${diff.toFixed(2)}%, exceeding the ±${tolerance}% tolerance.`,
-    }
-  }
-
-  // commodity === 'wine'
-  // Tolerance is determined by the application (true) ABV, per 27 CFR 4.36
-  const tolerance =
-    applicationAbv <= WINE_TABLE_DESSERT_BOUNDARY ? WINE_TOLERANCE_TABLE : WINE_TOLERANCE_DESSERT
-
-  // Tax-class boundary check: the label value must not cross from one class to another
-  if (diff <= tolerance) {
-    const labelClass = wineClass(labelAbv)
-    const appClass = wineClass(applicationAbv)
-    if (labelClass !== appClass) {
       return {
         status: 'MISMATCH',
-        note:
-          `Label ABV ${labelAbv}% and application ABV ${applicationAbv}% fall in different ` +
-          `tax classes (${labelClass} wine vs ${appClass} wine). Tolerance may not cross ` +
-          `the ${WINE_TABLE_DESSERT_BOUNDARY}% tax-class boundary (27 CFR 4.36).`,
+        note: `Label ABV ${labelAbv}% differs from application ABV ${applicationAbv}% by ${diff.toFixed(2)}%, exceeding the ±${tolerance}% tolerance.`,
       }
     }
-    return {
-      status: 'MATCH',
-      note: `Label ABV ${labelAbv}% is within ±${tolerance}% of application ABV ${applicationAbv}%.`,
-    }
-  }
 
-  return {
-    status: 'MISMATCH',
-    note: `Label ABV ${labelAbv}% differs from application ABV ${applicationAbv}% by ${diff.toFixed(2)}%, exceeding the ±${tolerance}% tolerance.`,
+    case 'wine': {
+      // Tolerance is determined by the application (true) ABV, per 27 CFR 4.36
+      const tolerance =
+        applicationAbv <= WINE_TABLE_DESSERT_BOUNDARY
+          ? WINE_TOLERANCE_TABLE
+          : WINE_TOLERANCE_DESSERT
+
+      // Tax-class boundary check: the label value must not cross from one class to another
+      if (diff <= tolerance) {
+        const labelClass = wineClass(labelAbv)
+        const appClass = wineClass(applicationAbv)
+        if (labelClass !== appClass) {
+          return {
+            status: 'MISMATCH',
+            note:
+              `Label ABV ${labelAbv}% and application ABV ${applicationAbv}% fall in different ` +
+              `tax classes (${labelClass} wine vs ${appClass} wine). Tolerance may not cross ` +
+              `the ${WINE_TABLE_DESSERT_BOUNDARY}% tax-class boundary (27 CFR 4.36).`,
+          }
+        }
+        return {
+          status: 'MATCH',
+          note: `Label ABV ${labelAbv}% is within ±${tolerance}% of application ABV ${applicationAbv}%.`,
+        }
+      }
+      return {
+        status: 'MISMATCH',
+        note: `Label ABV ${labelAbv}% differs from application ABV ${applicationAbv}% by ${diff.toFixed(2)}%, exceeding the ±${tolerance}% tolerance.`,
+      }
+    }
+
+    default: {
+      const _exhaustive: never = commodity
+      throw new Error(`Unknown commodity: ${_exhaustive}`)
+    }
   }
 }
