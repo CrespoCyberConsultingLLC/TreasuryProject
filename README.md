@@ -14,8 +14,7 @@ error-prone while preserving a clear human review path for uncertainty.
 
 ## 2. Demo
 
-- **Live URL:** `https://labelcheck-production.vercel.app` (placeholder for the promoted Vercel
-  production deployment).
+- **Live URL:** https://labelcheck-two.vercel.app
 - **Demo flow:** enter application data, upload one label, review per-field verdicts and timings, then
   run the same application data through batch mode and export CSV results.
 - **Screenshot:** captured in the final PR after the production URL is promoted. The first screen is
