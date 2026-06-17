@@ -6,8 +6,8 @@
  * cross a tax-class boundary. proof = 2×ABV cross-check: if the label's own proof and
  * ABV statements contradict each other → internal-inconsistency flag. Implemented in S1.
  */
-import type { Commodity, Verdict } from '../../types/label'
-import { ABV_TOLERANCE } from './constants'
+import type { Commodity, Verdict } from '../../types/label.js'
+import { ABV_TOLERANCE } from './constants.js'
 
 export interface ParsedAbv {
   /** ABV as a percentage by volume, or null if unparseable. */

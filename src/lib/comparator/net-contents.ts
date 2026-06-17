@@ -7,8 +7,8 @@
  * compareNetContents: checks parsed mL against commodity fill rules (27 CFR 5.203,
  * 27 CFR 4.72) and returns a Verdict + explanatory note.
  */
-import type { Commodity, Verdict } from '../../types/label'
-import { SPIRITS_FILLS_ML, WINE_FILLS_ML } from './constants'
+import type { Commodity, Verdict } from '../../types/label.js'
+import { SPIRITS_FILLS_ML, WINE_FILLS_ML } from './constants.js'
 
 const FL_OZ_TO_ML = 29.5735
 

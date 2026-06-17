@@ -6,8 +6,8 @@
  * MISMATCH. The "GOVERNMENT WARNING" caps check is deterministic; bold uncertainty →
  * NEEDS_REVIEW (never auto-fail). Implemented in S1 (TASK-S1-02).
  */
-import type { Verdict } from '../../types/label'
-import { GOVERNMENT_WARNING } from './constants'
+import type { Verdict } from '../../types/label.js'
+import { GOVERNMENT_WARNING } from './constants.js'
 
 export interface WarningCheck {
   status: Verdict

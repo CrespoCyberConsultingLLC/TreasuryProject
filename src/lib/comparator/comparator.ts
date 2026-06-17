@@ -15,18 +15,18 @@ import type {
   ExtractedLabel,
   FieldVerdict,
   Verdict,
-} from '../../types/label'
-import { normalize, levenshtein } from './normalize'
-import { parseAbv, compareAbv } from './abv'
-import { parseNetContentsMl, compareNetContents } from './net-contents'
-import { checkWarning } from './warning'
+} from '../../types/label.js'
+import { normalize, levenshtein } from './normalize.js'
+import { parseAbv, compareAbv } from './abv.js'
+import { parseNetContentsMl, compareNetContents } from './net-contents.js'
+import { checkWarning } from './warning.js'
 
 export interface FieldComparison {
   status: Verdict
   note: string
 }
 
-export { parseNetContentsMl } from './net-contents'
+export { parseNetContentsMl } from './net-contents.js'
 
 /** Single string-field verdict ladder, with confidence/null override. */
 export function compareStringField(

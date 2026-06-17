@@ -2,7 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["iad1"],
   "functions": {
-    "api/verify.ts": { "maxDuration": 60 }
+    "api/**/*.ts": {
+      "maxDuration": 60,
+      "includeFiles": "src/**"
+    }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [

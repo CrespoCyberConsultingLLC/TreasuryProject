@@ -10,9 +10,9 @@
  */
 import Anthropic from '@anthropic-ai/sdk'
 import type { Tool, ToolUseBlock } from '@anthropic-ai/sdk/resources/messages/messages.js'
-import type { ExtractedLabel } from '../../src/types/label'
-import type { AnthropicConfig } from './anthropic'
-import { extractedLabelSchema } from './schemas'
+import type { ExtractedLabel } from '../../src/types/label.js'
+import type { AnthropicConfig } from './anthropic.js'
+import { extractedLabelSchema } from './schemas.js'
 
 export interface ExtractInput {
   /** Base64-encoded image bytes (already validated by guards). */

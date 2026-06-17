@@ -87,7 +87,7 @@ export type ApplicationDataInput = z.infer<typeof applicationDataSchema>
 // If someone adds a field to the TS type but not the schema (or vice versa),
 // these will produce a type error at build time.
 // ---------------------------------------------------------------------------
-import type { ApplicationData, ExtractedLabel } from '../../src/types/label'
+import type { ApplicationData, ExtractedLabel } from '../../src/types/label.js'
 
 type _AssertExtractedLabel = ExtractedLabelInput extends ExtractedLabel
   ? ExtractedLabel extends ExtractedLabelInput

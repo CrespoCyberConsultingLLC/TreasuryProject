@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import type { VerifyResult } from '../src/types/label'
-import { resolveConfig, DEFAULT_MODEL } from './_lib/anthropic'
-import { extractLabel } from './_lib/extract'
-import { isJsonContentType, sniffImageType, withinByteCap } from './_lib/guards'
-import { verifyRequestSchema } from './_lib/schemas'
-import { compareLabel } from '../src/lib/comparator/comparator'
+import type { VerifyResult } from '../src/types/label.js'
+import { resolveConfig, DEFAULT_MODEL } from './_lib/anthropic.js'
+import { extractLabel } from './_lib/extract.js'
+import { isJsonContentType, sniffImageType, withinByteCap } from './_lib/guards.js'
+import { verifyRequestSchema } from './_lib/schemas.js'
+import { compareLabel } from '../src/lib/comparator/comparator.js'
 
 /**
  * POST /api/verify — extract one label + compare against application data.
