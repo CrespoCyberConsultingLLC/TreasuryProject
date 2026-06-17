@@ -113,10 +113,16 @@ async function callExtract(
     )
   }
 
+  // Strip markdown fences if GPT wraps the JSON in ```json ... ```
+  const jsonStr = content
+    .replace(/^```(?:json)?\s*\n?/i, '')
+    .replace(/\n?```\s*$/i, '')
+    .trim()
+
   // Parse JSON from response
   let parsed: unknown
   try {
-    parsed = JSON.parse(content)
+    parsed = JSON.parse(jsonStr)
   } catch {
     throw new Error(`Failed to parse JSON from OpenAI response: ${content.slice(0, 200)}`)
   }
