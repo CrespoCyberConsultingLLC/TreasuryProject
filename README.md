@@ -233,3 +233,6 @@ boundary, and OMC work-order orchestration coordinated the multi-agent workflow.
 Every compliance-sensitive claim is backed by deterministic code, tests, or cited TTB/eCFR rules.
 Miguel reviewed the governing documents and project direction; no AI output is treated as authority
 without human review and executable verification.
+
+For a detailed narrative of the research, architecture decisions, and review cycles that shaped this
+project, see [Project Notes](docs/project-notes.md).
