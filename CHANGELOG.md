@@ -40,12 +40,6 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   - Net contents parser (mL, L, fl oz, cl) with fill validation (spirits/wine enums, even-liter rule).
   - Verdict aggregation (string ladder, confidence override, worst-field overall).
   - 122 comparator tests.
-- Sprint 0 scaffold: Vite + React 19 + TypeScript (strict) app.
-- Tooling: ESLint flat config, Prettier, Vitest (node + jsdom projects).
-- Tailwind v3 with documented USWDS-derived design tokens.
-- Conventional Commits enforcement: husky hooks, lint-staged, commitlint.
-- Governance: constitution, AGENTS.md, CLAUDE.md, ADR-0001…0006, spec/plan/tasks docs.
-- `.codex/config.toml`, `.claude/settings.json`.
 
 ### Changed
 

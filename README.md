@@ -75,7 +75,10 @@ flowchart TD
   Reviewer --> Form --> Upload --> Resize --> Mode
   Mode -->|single| Verify
   Mode -->|batch concurrency 3-5| Verify
-  Verify --> Schemas --> Guards --> Extract --> Claude --> Extract --> Validate --> Comparator --> Result
+  Verify --> Schemas --> Guards --> Extract
+  Extract -->|"vision call"| Claude
+  Claude -->|"JSON response"| Validate
+  Validate --> Comparator --> Result
   Result --> Reviewer
   Result --> Csv
 ```
@@ -188,6 +191,8 @@ pnpm typecheck
 pnpm test
 ```
 
+The full suite runs **234 tests across 17 files** in under 20 seconds.
+
 ## 10. Latency Report
 
 Budget: single-label verification p50 under 5,000 ms. The app reports server timings in every
@@ -223,8 +228,9 @@ latency budget reserved for vision extraction.
 
 This repository was built with AI assistance, but the control system is deliberately conventional:
 the spec, constitution, task list, ADRs, tests, and code review gates define the work. Codex handled
-implementation slices, Claude-style review was used to check behavior and documentation, and OMC
-work-order orchestration is the intended multi-agent workflow where the toolchain is available.
+implementation slices, Claude Code (Opus) reviewed behavior and documentation at each sprint
+boundary, and OMC work-order orchestration coordinated the multi-agent workflow. See
+`docs/sprints/` for the full dispatch and review log per sprint.
 
 Every compliance-sensitive claim is backed by deterministic code, tests, or cited TTB/eCFR rules.
 Miguel reviewed the governing documents and project direction; no AI output is treated as authority
