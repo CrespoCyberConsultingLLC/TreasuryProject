@@ -309,3 +309,31 @@ Format: every task MUST have all five fields before dispatch.
 - Allowed files: CHANGELOG.md, docs/sprints/sprint-04.md
 - Depends on: TASK-S4-01..04
 - Verify: `pnpm lint && pnpm typecheck && pnpm test`
+
+---
+
+## TASK-S5-01: fill README sections 1–12
+
+- Scope: fill all TODO(S5) sections in README.md per the spec (PROJECT-SPEC
+  §8): problem statement, quickstart, architecture mermaid diagram, design
+  decisions (link ADRs), AI layer honesty (where it fails, confidence routing),
+  regulatory grounding (27 CFR citations), security (STRIDE-lite table),
+  testing overview, latency report (placeholder table — real numbers come from
+  deploy), "what I'd do with more time", AI-assisted development disclosure.
+  Keep the demo section with placeholder URL (filled after deploy).
+- Acceptance: all 12 sections filled with substantive content; mermaid diagram
+  renders on GitHub; no TODO(S5) markers remain; `pnpm lint` passes.
+- Allowed files: README.md
+- Depends on: —
+- Verify: `grep -c 'TODO(S5)' README.md` returns 0
+
+## TASK-S5-02: final CHANGELOG + version bump
+
+- Scope: update CHANGELOG with all sprint entries finalized under a [0.6.0]
+  release. Bump version in package.json to 0.6.0. Write
+  docs/sprints/sprint-05.md sprint log.
+- Acceptance: CHANGELOG has [0.6.0] section; package.json version is 0.6.0;
+  sprint-05.md written; all green.
+- Allowed files: CHANGELOG.md, package.json, docs/sprints/sprint-05.md
+- Depends on: TASK-S5-01
+- Verify: `pnpm lint && pnpm typecheck && pnpm test`

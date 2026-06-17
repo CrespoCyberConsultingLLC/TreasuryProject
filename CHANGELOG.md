@@ -6,8 +6,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.6.0] — Sprint 5 (Polish + Docs)
+
 ### Added
 
+- Sprint 5: Polished README with all 12 sections filled (architecture diagram, STRIDE-lite
+  security table, regulatory grounding, AI disclosure, latency budget, testing overview).
 - Sprint 4: Batch mode (`src/hooks/use-batch.ts` + `src/components/batch-progress.tsx`).
   - Client-orchestrated batch queue with configurable concurrency (default 3).
   - Per-item status tracking (pending/processing/done/error) with pause/resume/cancel.
@@ -50,3 +54,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [0.1.0] — Sprint 0
 
 Scaffold, governance, and CI baseline.
+
+[Unreleased]: https://github.com/CrespoCyberConsultingLLC/TreasuryProject/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/CrespoCyberConsultingLLC/TreasuryProject/compare/v0.1.0...v0.6.0
+[0.1.0]: https://github.com/CrespoCyberConsultingLLC/TreasuryProject/releases/tag/v0.1.0

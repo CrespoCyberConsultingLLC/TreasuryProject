@@ -1,7 +1,7 @@
 {
   "name": "alcohol-label-verifier",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "LabelCheck — AI-assisted TTB alcohol label verification. The LLM extracts; deterministic code decides.",
   "engines": {
