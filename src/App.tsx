@@ -92,8 +92,10 @@ export default function App() {
   }
 
   function handleBatchFilesChange(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    setBatchFiles(files)
+    const newFiles = Array.from(event.target.files ?? [])
+    setBatchFiles((prev) => [...prev, ...newFiles])
+    // Reset input so the same files can be added again if needed
+    event.target.value = ''
   }
 
   function handleStartBatch() {
