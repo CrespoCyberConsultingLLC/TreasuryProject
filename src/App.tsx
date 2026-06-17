@@ -1,3 +1,10 @@
+/**
+ * App shell — orchestrates the multi-step verification flow.
+ *
+ * Navigation is a state machine: form → mode-select → single/batch → results.
+ * displayStep is derived from both the navigation step and hook state so the JSX
+ * branches on fully-resolved display states rather than scattering conditionals.
+ */
 import { useMemo, useState, type ChangeEvent } from 'react'
 import type { ApplicationData } from './types/label'
 import { useVerify } from './hooks/use-verify'

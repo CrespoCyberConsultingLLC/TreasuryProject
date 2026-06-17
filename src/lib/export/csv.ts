@@ -1,3 +1,9 @@
+/**
+ * CSV export for batch verification results (browser-only).
+ *
+ * All cells are unconditionally quoted to prevent CSV formula injection —
+ * model-extracted text is untrusted input (constitution §5).
+ */
 import type { FieldVerdict, VerifyResult } from '../../types/label'
 
 type CsvCell = string | number

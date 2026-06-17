@@ -1,3 +1,10 @@
+/**
+ * COLA application data entry form.
+ *
+ * Uses an uncontrolled FormData pattern (no controlled inputs) so the entire
+ * form can be disabled atomically via a single <fieldset disabled> wrapper
+ * while a verification is in flight.
+ */
 import type { ApplicationData, Commodity } from '../types/label'
 
 interface ApplicationFormProps {
@@ -16,6 +23,7 @@ export default function ApplicationForm({ onSubmit, disabled }: ApplicationFormP
     const netContents = fd.get('net_contents')
     const commodity = fd.get('commodity')
 
+    // HTML validation covers these; runtime guards are defense-in-depth only.
     if (
       typeof brandName !== 'string' ||
       typeof classType !== 'string' ||

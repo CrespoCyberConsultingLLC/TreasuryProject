@@ -1,3 +1,9 @@
+/**
+ * Drag-and-drop / click-to-browse image upload with client-side validation.
+ *
+ * Client checks (type + 3 MB cap) are UX — the server re-validates independently
+ * via guards.ts (the actual security boundary).
+ */
 import { useRef, useState } from 'react'
 
 export interface UploadDropzoneProps {
@@ -5,6 +11,7 @@ export interface UploadDropzoneProps {
   disabled?: boolean
 }
 
+/** Must stay in sync with MAX_IMAGE_BYTES in api/_lib/guards.ts. */
 const MAX_BYTES = 3 * 1024 * 1024 // 3 MB
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 

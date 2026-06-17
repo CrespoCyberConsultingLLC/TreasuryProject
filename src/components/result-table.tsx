@@ -1,9 +1,15 @@
+/**
+ * Per-field verdict table with overall banner and timing footer.
+ *
+ * Status is conveyed by icon + text + color (never color alone) per constitution §11.
+ */
 import type { VerifyResult } from '../types/label'
 
 interface ResultTableProps {
   result: VerifyResult
 }
 
+/** Map ExtractedLabel field keys to human-readable display names. */
 const FIELD_LABELS: Record<string, string> = {
   brand_name: 'Brand Name',
   class_type: 'Class/Type',

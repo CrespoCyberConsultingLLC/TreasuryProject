@@ -1,3 +1,14 @@
+/**
+ * Batch verification hook — client-orchestrated queue with bounded concurrency.
+ *
+ * Processes N files in parallel (default 3, capped by VITE_BATCH_CONCURRENCY env var).
+ * Each item follows the same pipeline as single-label: resizeToJpeg → POST /api/verify.
+ *
+ * Concurrency control uses refs alongside React state: refs are read synchronously
+ * inside async callbacks (where stale closure state would be wrong), while state
+ * drives re-renders for the UI. The batchIdRef is incremented on each start/cancel
+ * so that in-flight callbacks from a previous batch silently no-op.
+ */
 import { useMemo, useRef, useState } from 'react'
 import { resizeToJpeg } from '../lib/image/resize'
 import type { ApplicationData, VerifyResult } from '../types/label'
@@ -34,6 +45,7 @@ export interface UseBatchReturn {
   reset: () => void
 }
 
+/** Default parallel requests — balances throughput vs server load for a Vercel hobby plan. */
 const DEFAULT_CONCURRENCY = 3
 
 export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
@@ -48,6 +60,7 @@ export function useBatch(options: UseBatchOptions = {}): UseBatchReturn {
   const nextIndexRef = useRef(0)
   const activeCountRef = useRef(0)
   const batchIdRef = useRef(0)
+  // Refs mirror state for use inside async callbacks where closures would capture stale values.
   const pausedRef = useRef(false)
   const canceledRef = useRef(false)
   const runningRef = useRef(false)

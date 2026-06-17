@@ -1,3 +1,11 @@
+/**
+ * Single-label verification hook.
+ *
+ * Orchestrates: client-side resize (resize.ts) → POST /api/verify → result state.
+ * An AbortController is held in a ref so that calling verify() a second time
+ * before the first finishes automatically cancels the in-flight request — the
+ * component never sees a stale result from a superseded upload.
+ */
 import { useState, useRef } from 'react'
 import type { ApplicationData, VerifyResult } from '../types/label'
 import { resizeToJpeg } from '../lib/image/resize'

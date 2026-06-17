@@ -1,3 +1,9 @@
+/**
+ * Batch verification progress display with ARIA progressbar.
+ *
+ * Shows per-file status, live stat counters (match/review/mismatch),
+ * and pause/resume/cancel controls.
+ */
 import type { Verdict, VerifyResult } from '../types/label'
 import type { BatchItemStatus } from '../hooks/use-batch'
 
