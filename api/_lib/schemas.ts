@@ -14,8 +14,10 @@ import { z } from 'zod'
 // Building blocks
 // ---------------------------------------------------------------------------
 
-const confidenceSchema = z.enum(['low', 'medium', 'high'], {
-  error: 'Confidence must be "low", "medium", or "high"',
+const confidenceSchema = z.string().transform((val) => {
+  const valid = ['low', 'medium', 'high'] as const
+  type Confidence = (typeof valid)[number]
+  return (valid as readonly string[]).includes(val) ? (val as Confidence) : ('low' as Confidence)
 })
 
 const extractedFieldSchema = z.object({
