@@ -1,6 +1,6 @@
 # LabelCheck
 
-> AI-assisted alcohol label verification for COLA review. Claude reads the label image;
+> AI-assisted alcohol label verification for COLA review. Vision AI reads the label image;
 > deterministic TypeScript decides whether the label matches the application data.
 
 ## 1. Problem Statement
@@ -29,7 +29,7 @@ Requirements:
 
 - Node 20 or newer (`.nvmrc` is the project hint).
 - pnpm 10.33.0 (`packageManager` is pinned in `package.json`).
-- An Anthropic API key for local live extraction. Unit and contract tests mock the model.
+- An OpenAI API key for local live extraction. Unit and contract tests mock the model.
 
 ```bash
 pnpm install
@@ -37,8 +37,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Set `ANTHROPIC_API_KEY` in `.env.local` before using live verification. The example file uses an
-obviously fake placeholder (`sk-ant-EXAMPLE`); never commit a real key.
+Set `OPENAI_API_KEY` in `.env.local` before using live verification. Never commit a real key.
 
 Useful commands:
 
@@ -50,7 +49,7 @@ pnpm build
 ```
 
 The development server runs the React app with Vite. `/api/verify` is implemented as a Vercel Node
-function and is exercised in tests with mocked Anthropic responses.
+function and is exercised in tests with mocked LLM responses.
 
 ## 4. Architecture
 
@@ -64,8 +63,8 @@ flowchart TD
   Verify["POST /api/verify<br/>one resized label per request"]
   Schemas["Zod request schemas"]
   Guards["Server guards<br/>JSON content type, magic bytes, 3 MB cap"]
-  Extract["extractLabel()<br/>temperature 0, tool schema"]
-  Claude[("Claude Haiku vision<br/>structured extraction only")]
+  Extract["extractLabel()<br/>temperature 0, JSON schema"]
+  Claude[("GPT-4o-mini vision<br/>structured extraction only")]
   Validate["Zod extraction validation"]
   Comparator["Pure comparator<br/>normalize, warning, ABV, net contents"]
   Result["Per-field verdicts<br/>MATCH / NEEDS_REVIEW / MISMATCH"]
@@ -111,11 +110,11 @@ want server-side job state, resumability, and object storage.
 
 ## 6. The AI Layer, Honestly
 
-Claude is used where it is useful: reading label text from imperfect images. It extracts five fields
-and returns confidence for each. It also reports whether the `GOVERNMENT WARNING` prefix appears in
-all caps and whether the warning appears bold.
+GPT-4o-mini is used where it is useful: reading label text from imperfect images. It extracts five
+fields and returns confidence for each. It also reports whether the `GOVERNMENT WARNING` prefix
+appears in all caps and whether the warning appears bold.
 
-Claude is not trusted to decide compliance. The output is Zod-validated, rendered as inert text, and
+The model is not trusted to decide compliance. The output is Zod-validated, rendered as inert text, and
 passed to deterministic comparison functions. If the model returns null, low confidence, malformed
 JSON, or a field that cannot be read cleanly, the app routes the result to `NEEDS_REVIEW` instead of
 inventing an answer.
@@ -160,7 +159,7 @@ model output are untrusted, secrets stay server-side, and deterministic code own
 | Spoofing               | The demo does not introduce reviewer accounts, so it avoids pretending to provide identity guarantees it does not have. A production version should add agency SSO before storing reviewer actions.                       |
 | Tampering              | Client canvas re-encode strips metadata/polyglots; the server independently validates JSON, image magic bytes, and byte length before calling the model.                                                                  |
 | Repudiation            | Responses include per-stage timings and explicit field notes. Production audit logging should add request IDs and reviewer decisions without retaining unnecessary image data.                                            |
-| Information disclosure | `ANTHROPIC_API_KEY` is read only in `/api`; no `VITE_` secret is used. Model output is rendered as text, never HTML.                                                                                                      |
+| Information disclosure | `OPENAI_API_KEY` is read only in `/api`; no `VITE_` secret is used. Model output is rendered as text, never HTML.                                                                                                         |
 | Denial of service      | The API enforces a 3 MB decoded-image cap, bounded model output tokens, Vercel function duration, and one-label-per-request batch behavior. Per-IP rate limiting is the production edge control to verify at deploy time. |
 | Elevation of privilege | Text inside images is treated as data, never instructions. The extraction prompt says this explicitly, and the model has no tool capable of changing application state.                                                   |
 
@@ -180,7 +179,7 @@ The deterministic core is the highest-value test surface:
 - `src/lib/comparator/comparator.test.ts` covers overall verdict aggregation and golden-style
   scenarios.
 
-The API tests mock Anthropic so CI never needs a real key. Component and hook tests cover the
+The API tests mock the LLM so CI never needs a real key. Component and hook tests cover the
 application form, upload dropzone, single-label flow, batch queue, batch progress, result table, and
 CSV export. Run the focused test for a changed file first, then finish with:
 
@@ -202,7 +201,7 @@ numbers are recorded after the Vercel deployment runs a real label batch with th
 | ----------------------- | -------------------------------: | ---------------------------- | ---------------------: | ---------------------: |
 | Client resize/re-encode |                       150-400 ms | Browser timing during upload | deployment run pending | deployment run pending |
 | Vercel invocation       |                         30-80 ms | Vercel/request timing        | deployment run pending | deployment run pending |
-| Claude extraction       | 2,200-3,200 ms generation target | `extractMs`                  | deployment run pending | deployment run pending |
+| Vision extraction       | 2,200-3,200 ms generation target | `extractMs`                  | deployment run pending | deployment run pending |
 | Comparator              |                           <30 ms | `compareMs`                  | deployment run pending | deployment run pending |
 | Render/update           |                          <150 ms | Browser timing               | deployment run pending | deployment run pending |
 | End-to-end              |                    <5,000 ms p50 | `totalMs` plus client timing | deployment run pending | deployment run pending |
