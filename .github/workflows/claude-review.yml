@@ -30,7 +30,7 @@ jobs:
 
       # Requires the ANTHROPIC_API_KEY repository secret (set by Miguel; never committed).
       - name: Claude review
-        uses: anthropics/claude-code-action@eee73e2ae5399c561de4ff038aa7b36a7aa991a7 # v1.0.143
+        uses: anthropics/claude-code-action@37b464ce72700f7b2c5ff8d2db7fa7b15df792f5 # v1.0.169
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
